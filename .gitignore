@@ -13,10 +13,16 @@ Structure.ods
 Untitled_1.ods
 Databases/JSON_Files/spotify_*.json
 !Databases/JSON_Files/spotify_*_dummy.json
+local_execution.py
+
+# Databases
+Databases/blacklist.db
+Databases/main_database.db
+Databases/test.db
+*/*.db
+*/*.duckdb
 
 # IDE Specific
 .idea
 .code-workspace
 .obsidian
-
-Databases/test.db
