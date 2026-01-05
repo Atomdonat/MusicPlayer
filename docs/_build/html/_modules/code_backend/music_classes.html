@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>code_backend.music_classes &mdash; MusicPlayer 1.16.1 documentation</title>
+  <title>code_backend.music_classes &mdash; MusicPlayer 1.17.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=46d28e57"></script>
+      <script src="../../_static/documentation_options.js?v=937f4017"></script>
       <script src="../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -423,7 +423,8 @@
             <span class="n">type_id_map</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="s1">&#39;albums&#39;</span><span class="p">:</span> <span class="p">{</span>
                     <span class="s2">&quot;artist&quot;</span><span class="p">:</span> <span class="s2">&quot;artist_ids&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;track&quot;</span><span class="p">:</span> <span class="s2">&quot;track_ids&quot;</span>
+                    <span class="s2">&quot;track&quot;</span><span class="p">:</span> <span class="s2">&quot;track_uris&quot;</span>
+                    <span class="c1"># &quot;track&quot;: &quot;track_ids&quot;</span>
                 <span class="p">},</span>
                 <span class="s2">&quot;artists&quot;</span><span class="p">:</span> <span class="p">{</span>
                     <span class="s2">&quot;album&quot;</span><span class="p">:</span> <span class="s2">&quot;album_ids&quot;</span><span class="p">,</span>
@@ -431,7 +432,8 @@
                     <span class="s2">&quot;track&quot;</span><span class="p">:</span> <span class="s2">&quot;top_track_ids&quot;</span>
                 <span class="p">},</span>
                 <span class="s2">&quot;playlists&quot;</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">&quot;track&quot;</span><span class="p">:</span> <span class="s2">&quot;track_ids&quot;</span><span class="p">,</span>
+                    <span class="c1"># &quot;track&quot;: &quot;track_ids&quot;,</span>
+                    <span class="s2">&quot;track&quot;</span><span class="p">:</span> <span class="s2">&quot;track_uris&quot;</span><span class="p">,</span>
                     <span class="s2">&quot;user&quot;</span><span class="p">:</span> <span class="s2">&quot;owner_id&quot;</span>
                 <span class="p">},</span>
                 <span class="s2">&quot;tracks&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -814,6 +816,21 @@
 <span class="c1"># 	popularity=self.popularity,</span>
 <span class="c1"># 	blacklisted=self.blacklisted,</span>
 <span class="c1"># )</span>
+
+
+<div class="viewcode-block" id="update_popularity">
+<a class="viewcode-back" href="../../code_backend.html#code_backend.music_classes.update_popularity">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">update_popularity</span><span class="p">(</span><span class="n">spotify_uri</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new_popularity</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+    <span class="n">item_type</span><span class="p">,</span> <span class="n">item_id</span> <span class="o">=</span> <span class="n">uri_to_id</span><span class="p">(</span><span class="n">spotify_uri</span><span class="o">=</span><span class="n">spotify_uri</span><span class="p">,</span><span class="n">get_type</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">APP_DATABASE</span><span class="o">.</span><span class="n">update_item</span><span class="p">(</span>
+        <span class="n">table_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">item_type</span><span class="si">}</span><span class="s2">s&quot;</span><span class="p">,</span>
+        <span class="n">item_id</span><span class="o">=</span><span class="n">item_id</span><span class="p">,</span>
+        <span class="n">column_name</span><span class="o">=</span><span class="s2">&quot;popularity&quot;</span><span class="p">,</span>
+        <span class="n">new_value</span><span class="o">=</span><span class="n">new_popularity</span>
+    <span class="p">)</span></div>
+
+
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;&quot;&quot;&quot;</span>

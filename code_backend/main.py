@@ -6,7 +6,8 @@ from code_backend.database_access import APP_DATABASE
 from code_backend.exceptions import SpotifyApiException, HttpException, InputException
 from code_backend.music_classes import Album, Artist, Device, Playlist, Track, User
 from code_backend.secondary_methods import (
-    uri_to_id, load_json, url_to_uri, key_from_dict, check_limits
+    uri_to_id, load_json, url_to_uri, key_from_dict, check_limits,
+    get_new_track_popularity, value_from_dict
 )
 import code
 import readline
@@ -50,10 +51,14 @@ class Player:
             self.shuffle_state = bool(self.player['shuffle_state'])
 
         else:
-            self.player = load_json("Databases/JSON_Files/spotify_player_dummy.json")
-            self.current_album = Album(self.player["current_album_id"])
-            self.current_artist = Artist(self.player["current_artist_id"])
-            self.current_collection = Playlist(self.player["current_collection_id"])
+            # self.player = load_json("Databases/JSON_Files/spotify_player_dummy.json")
+            # Fixme:
+            last_played_track = spotify.get_recently_played_tracks(limit=1)
+            track, context = value_from_dict(last_played_track).values()
+
+            self.current_album = Album(track["album"]["id"])
+            self.current_artist = Artist(track["artists"][0]["id"])
+            self.current_collection = Playlist()
             self.current_device = Device(self.player["current_device_id"])
             self.dummy_player = bool(self.current_device.device_id == "0000000000000000000000000000000000000000")
             self.current_track = Track(self.player["current_track_id"])
@@ -205,6 +210,13 @@ class Player:
 
         if any([album_is_blacklisted, collection_is_blacklisted, artist_is_blacklisted, track_is_blacklisted]):
             self.next_track()
+
+    def update_popularity(self):
+        current_track = self.current_track
+        current_progress = self.progress
+        total_progress = current_track.track_duration
+
+        new_popularity = current_track.popularity + get_new_track_popularity(current_progress, total_progress)
 
 
 class SpotifyApp:
@@ -433,7 +445,7 @@ def man(method: str = 'code_backend.main.man') -> None:
     met_name = f"\n{TBOLD}{CSPOGREEN}NAME:{TEND}\n\t{func_name}\n\n"
     met_module = f"{TBOLD}{CSPOGREEN}MODULE:{TEND}\n\t{mod_name}\n\n"
     met_class = f"{TBOLD}{CSPOGREEN}CLASS:{TEND}\n\t{func_name}\n\n" if class_name else ""
-    met_description = f"{TBOLD}{CSPOGREEN}DESCRIPTION:\n\t{TEND}{description}"
+    met_description = f"{TBOLD}{CSPOGREEN}DESCRIPTION:\n\t{TEND}{description}\n"
     met_parameter = f"{TBOLD}{CSPOGREEN}PARAMETER:{TEND}\n\t{parameters}\n\n" if parameters != "" else ""
     met_return = f"{TBOLD}{CSPOGREEN}RETURN VALUE:{TEND}\n\t{returns}\n\n" if returns != "" else ""
     met_errors = f"{TBOLD}{CSPOGREEN}ERRORS:{TEND}\n\t{errors}\n\n" if errors != "" else ""
@@ -450,13 +462,12 @@ def man(method: str = 'code_backend.main.man') -> None:
 
 
 if __name__ == '__main__':
-    # myApp = SpotifyApp()
-    #
-    # vars = globals()
-    # vars.update(locals())
-    #
-    # readline.set_completer(rlcompleter.Completer(vars).complete)
-    # readline.parse_and_bind("tab: complete")
-    #
-    # code.InteractiveConsole(locals=vars).interact(banner=BANNER)
-    man()
+    myApp = SpotifyApp()
+
+    vars = globals()
+    vars.update(locals())
+
+    readline.set_completer(rlcompleter.Completer(vars).complete)
+    readline.parse_and_bind("tab: complete")
+
+    code.InteractiveConsole(locals=vars).interact(banner=BANNER)

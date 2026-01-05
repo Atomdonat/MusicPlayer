@@ -8,9 +8,11 @@ import base64
 import importlib
 import io
 import json
+import logging
 import os
 import random
 import re
+import socket
 import sqlite3
 import string
 import sys
@@ -19,18 +21,21 @@ import time
 import timeit
 import traceback
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import timedelta, datetime
 from hashlib import sha256
 from io import BytesIO
 from time import sleep
+from threading import Thread
 from tkinter import PhotoImage
+from types import NoneType
 from typing import *
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlparse
 
 # Third-party library imports
 import numpy
 import requests
 from dotenv import find_dotenv, load_dotenv, set_key
+from flask import Flask, jsonify, redirect, request
 from PIL import Image, ImageTk, UnidentifiedImageError
 from PIL.ImageFile import ImageFile
 from requests import PreparedRequest
@@ -39,8 +44,9 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+from selenium.common import WebDriverException
 from selenium.common.exceptions import TimeoutException, NoSuchElementException
-from flask import Flask, jsonify, redirect, request
+from waitress import serve
 
 
 # local paths for files

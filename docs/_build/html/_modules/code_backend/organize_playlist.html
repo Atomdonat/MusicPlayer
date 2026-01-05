@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>code_backend.organize_playlist &mdash; MusicPlayer 1.16.1 documentation</title>
+  <title>code_backend.organize_playlist &mdash; MusicPlayer 1.17.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=46d28e57"></script>
+      <script src="../../_static/documentation_options.js?v=937f4017"></script>
       <script src="../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -72,13 +72,13 @@
 <span></span><span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.shared_config</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.secondary_methods</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">image_to_b64</span><span class="p">,</span> <span class="n">url_to_uri</span><span class="p">,</span> <span class="n">split_list_into_chunks</span><span class="p">,</span> <span class="n">uri_to_id</span><span class="p">,</span> <span class="n">concat_iterables</span><span class="p">,</span>
-    <span class="n">load_json</span><span class="p">,</span> <span class="n">value_from_dict</span><span class="p">,</span> <span class="n">key_from_dict</span><span class="p">,</span><span class="n">print_debug</span><span class="p">,</span>
-    <span class="n">check_spotify_uris</span><span class="p">,</span> <span class="n">check_spotify_uri</span><span class="p">,</span> <span class="n">check_spotify_ids</span><span class="p">,</span> <span class="n">get_invalid_spotify_ids</span>
+    <span class="n">load_json</span><span class="p">,</span> <span class="n">value_from_dict</span><span class="p">,</span> <span class="n">key_from_dict</span><span class="p">,</span> <span class="n">print_debug</span><span class="p">,</span> <span class="n">as_list</span><span class="p">,</span>
+    <span class="n">check_spotify_uris</span><span class="p">,</span> <span class="n">check_spotify_uri</span><span class="p">,</span> <span class="n">check_spotify_ids</span><span class="p">,</span> <span class="n">get_invalid_spotify_ids</span><span class="p">,</span> <span class="n">check_spotify_id</span><span class="p">,</span>
+    <span class="n">check_limits</span><span class="p">,</span> <span class="n">get_invalid_spotify_uris</span>
 <span class="p">)</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">code_backend.spotify_web_api</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">spotify</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.spotify_web_api</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_playlist_state</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">InputException</span><span class="p">,</span> <span class="n">CustomException</span><span class="p">,</span> <span class="n">SpotifyUriException</span><span class="p">,</span> <span class="n">SpotifyApiException</span><span class="p">,</span> <span class="n">SpotifyIdException</span>
-
+<span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">InputException</span><span class="p">,</span> <span class="n">CustomException</span><span class="p">,</span> <span class="n">SpotifyUriException</span><span class="p">,</span> <span class="n">SpotifyApiException</span><span class="p">,</span> <span class="n">SpotifyIdException</span><span class="p">,</span> <span class="n">LimitException</span>
 
 <span class="n">DEFAULT_IMAGE</span> <span class="o">=</span> <span class="n">image_to_b64</span><span class="p">(</span><span class="n">Image</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">NO_IMAGE_PATH</span><span class="p">),</span> <span class="s1">&#39;PNG&#39;</span><span class="p">)</span>
 
@@ -129,7 +129,7 @@
         <span class="k">raise</span> <span class="n">InputException</span><span class="p">(</span><span class="n">item_value</span><span class="o">=</span><span class="n">collection_tracks</span><span class="p">,</span> <span class="n">valid_values</span><span class="o">=</span><span class="s2">&quot;any dict&quot;</span><span class="p">,</span> <span class="n">valid_types</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
 
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">shuffle_track_uris</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">collection_tracks</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+        <span class="n">shuffle_track_uris</span> <span class="o">=</span> <span class="n">as_list</span><span class="p">(</span><span class="n">collection_tracks</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
         <span class="n">shuffled_track_uris</span> <span class="o">=</span> <span class="n">all_shuffle</span><span class="p">(</span><span class="n">shuffle_track_uris</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">{</span><span class="n">current_track_uri</span><span class="p">:</span> <span class="n">collection_tracks</span><span class="p">[</span><span class="n">current_track_uri</span><span class="p">]</span> <span class="k">for</span> <span class="n">current_track_uri</span> <span class="ow">in</span> <span class="n">shuffled_track_uris</span><span class="p">}</span>
@@ -180,18 +180,52 @@
 
 
 
+<span class="c1"># mps: 1</span>
+<div class="viewcode-block" id="remove_playlist_from_playlist">
+<a class="viewcode-back" href="../../code_backend.html#code_backend.organize_playlist.remove_playlist_from_playlist">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">remove_playlist_from_playlist</span><span class="p">(</span><span class="n">target_playlist_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">remove_playlist_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Removes all tracks contained in the remove Playlist from the target Playlist</span>
+
+<span class="sd">    :param target_playlist_id: Spotify Playlist ID to remove tracks from</span>
+<span class="sd">    :param remove_playlist_id: Spotify Playlist ID containing tracks to remove</span>
+
+<span class="sd">    :return:</span>
+
+<span class="sd">    :raises SpotifyIdException: if spotify id is invalid</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">check_spotify_id</span><span class="p">(</span><span class="n">spotify_id</span><span class="o">=</span><span class="n">target_playlist_id</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">SpotifyIdException</span><span class="p">(</span><span class="n">invalid_id</span><span class="o">=</span><span class="n">target_playlist_id</span><span class="p">,</span> <span class="n">id_type</span><span class="o">=</span><span class="s2">&quot;playlist&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">check_spotify_id</span><span class="p">(</span><span class="n">spotify_id</span><span class="o">=</span><span class="n">remove_playlist_id</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">SpotifyIdException</span><span class="p">(</span><span class="n">invalid_id</span><span class="o">=</span><span class="n">remove_playlist_id</span><span class="p">,</span> <span class="n">id_type</span><span class="o">=</span><span class="s2">&quot;playlist&quot;</span><span class="p">)</span>
+
+    <span class="n">tracks_to_remove</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_playlist_items</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">remove_playlist_id</span><span class="p">)</span>
+
+    <span class="n">spotify</span><span class="o">.</span><span class="n">remove_playlist_items</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">target_playlist_id</span><span class="p">,</span> <span class="n">track_uris</span><span class="o">=</span><span class="n">as_list</span><span class="p">(</span><span class="n">tracks_to_remove</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span></div>
+
+
+
 <div class="viewcode-block" id="organize_collection">
 <a class="viewcode-back" href="../../code_backend.html#code_backend.organize_playlist.organize_collection">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">organize_collection</span><span class="p">(</span><span class="n">collection_uri</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Reorganizes the given Playlist and either creates new Playlist or updates existing Playlist. (If successful either new Playlist appears in Spotify or Playlist Content changed)</span>
+<span class="sd">    Reorganizes the given Playlist and either creates new Playlist or updates existing Playlist. (If successful, either a new Playlist appears in Spotify or Playlist Content changed)</span>
+
+<span class="sd">    Supported kwargs:</span>
+<span class="sd">        - ``shuffle=True`` -&gt; shuffle collection tracks</span>
+<span class="sd">        - ``remove=[&#39;duplicate&#39;]`` -&gt; remove duplicate tracks</span>
+<span class="sd">        - ``remove=[&#39;remove_string&#39;]`` -&gt; removes tracks containing &#39;remove_string&#39; (supports regex pattern)</span>
+<span class="sd">        - ``backup_to=path/to/save/dir`` -&gt; backup the collection before reorganizing into the passed directory</span>
 
 <span class="sd">    :param collection_uri: Spotify Collection URI to organize</span>
-<span class="sd">    :param kwargs: valid kwargs: ``shuffle=...`` -&gt; shuffle collection tracks; ``remove=[&#39;duplicate&#39;]`` -&gt; remove duplicate tracks; ``remove=[&#39;remove_string&#39;]`` -&gt; removes tracks containing &#39;remove_string&#39; (supports regex pattern)</span>
+<span class="sd">    :param kwargs: valid kwargs:</span>
 <span class="sd">    :return: New/Updated Playlist in Spotify</span>
 <span class="sd">    :raises InputException: if input is invalid</span>
 <span class="sd">    :raises SpotifyApiException: if Exception related to Spotify API occurs</span>
 <span class="sd">    :raises SpotifyUriException: if spotify uri is invalid</span>
+<span class="sd">    :raises FileNotFoundError: if backup_to path does not exist</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">check_spotify_uri</span><span class="p">(</span><span class="n">collection_uri</span><span class="p">):</span>
@@ -202,55 +236,72 @@
     <span class="c1"># Process Keyword Arguments</span>
     <span class="n">shuffle_tracks</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="s2">&quot;shuffle&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span> <span class="ow">and</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;shuffle&quot;</span><span class="p">])</span>  <span class="c1"># shuffle exists and is True</span>
     <span class="n">remove_tracks</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;remove&quot;</span><span class="p">]</span> <span class="k">if</span> <span class="s2">&quot;remove&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span> <span class="k">else</span> <span class="p">[])</span>
+    <span class="k">if</span> <span class="s2">&quot;backup_to&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="n">backup_dir</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;backup_to&quot;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">backup_dir</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Backup directory &#39;</span><span class="si">{</span><span class="n">backup_dir</span><span class="si">}</span><span class="s2">&#39; does not exist.&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">backup_dir</span> <span class="o">=</span> <span class="kc">None</span>
 
-    <span class="c1"># Fetch tracks from collection</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">invalid_fetch</span><span class="p">(</span><span class="n">uri</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">SpotifyApiException</span><span class="p">(</span><span class="n">message</span><span class="o">=</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="n">CRED</span><span class="si">}</span><span class="s2">Could not fetch items of &#39;</span><span class="si">{</span><span class="n">uri</span><span class="si">}</span><span class="s2">&#39; while organizing collection.</span><span class="se">\n</span><span class="s2">&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">CORANGE</span><span class="si">}</span><span class="s2">Either an error occurred with the request or the collection does not contain any tracks</span><span class="si">{</span><span class="n">TEND</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
+            <span class="p">)))</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="c1"># Fetch tracks from the collection and get relevant data</span>
     <span class="k">match</span> <span class="n">collection_type</span><span class="p">:</span>
         <span class="k">case</span> <span class="s2">&quot;album&quot;</span><span class="p">:</span>
-            <span class="n">collection_tracks</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_album_tracks</span><span class="p">(</span><span class="n">album_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">)</span>
-        <span class="k">case</span> <span class="s2">&quot;playlist&quot;</span><span class="p">:</span>
-            <span class="n">collection_tracks</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_playlist_items</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">)</span>
-        <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">InputException</span><span class="p">(</span><span class="n">item_value</span><span class="o">=</span><span class="n">collection_uri</span><span class="p">,</span> <span class="n">valid_values</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;album&quot;</span><span class="p">,</span> <span class="s2">&quot;playlist&quot;</span><span class="p">),</span> <span class="n">valid_types</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span>
+            <span class="c1"># Note: ignoring markets return all tracks</span>
+            <span class="n">collection_tracks</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_album_tracks</span><span class="p">(</span><span class="n">album_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">,</span> <span class="n">ignore_market</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">invalid_fetch</span><span class="p">(</span><span class="n">uri</span><span class="o">=</span><span class="n">collection_uri</span><span class="p">,</span> <span class="n">items</span><span class="o">=</span><span class="n">collection_tracks</span><span class="p">):</span> <span class="k">return</span>
 
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">collection_tracks</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="n">SpotifyApiException</span><span class="p">(</span><span class="n">message</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Could not fetch items of &#39;</span><span class="si">{</span><span class="n">collection_uri</span><span class="si">}</span><span class="s2">&#39; while organizing collection&quot;</span><span class="p">)</span>
-
-    <span class="c1"># get relevant Collection Data</span>
-    <span class="k">match</span> <span class="n">collection_type</span><span class="p">:</span>
-        <span class="k">case</span> <span class="s2">&quot;album&quot;</span><span class="p">:</span>
             <span class="n">collection</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_album</span><span class="p">(</span><span class="n">album_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">)</span>
             <span class="n">collection_owner_id</span> <span class="o">=</span> <span class="p">[</span><span class="n">current_artist</span><span class="p">[</span><span class="s1">&#39;id&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">current_artist</span> <span class="ow">in</span> <span class="n">collection</span><span class="p">[</span><span class="s1">&#39;artists&#39;</span><span class="p">]][</span><span class="mi">0</span><span class="p">]</span>
             <span class="n">collection_owner_name</span> <span class="o">=</span> <span class="n">collection</span><span class="p">[</span><span class="s2">&quot;artists&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">]</span>
             <span class="n">collection_owner_type</span> <span class="o">=</span> <span class="s2">&quot;Artist&quot;</span>
+            <span class="n">old_description</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;&quot;</span>
+
         <span class="k">case</span> <span class="s2">&quot;playlist&quot;</span><span class="p">:</span>
+            <span class="n">collection_tracks</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_playlist_items</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">invalid_fetch</span><span class="p">(</span><span class="n">uri</span><span class="o">=</span><span class="n">collection_uri</span><span class="p">,</span> <span class="n">items</span><span class="o">=</span><span class="n">collection_tracks</span><span class="p">):</span> <span class="k">return</span>
+
             <span class="n">collection</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_playlist</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">)</span>
             <span class="n">collection_owner_id</span> <span class="o">=</span> <span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s1">&#39;owner&#39;</span><span class="p">][</span><span class="s1">&#39;id&#39;</span><span class="p">]</span>
             <span class="n">collection_owner_name</span> <span class="o">=</span> <span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s1">&#39;owner&#39;</span><span class="p">][</span><span class="s1">&#39;display_name&#39;</span><span class="p">]</span>
             <span class="n">collection_owner_type</span> <span class="o">=</span> <span class="s2">&quot;User&quot;</span>
             <span class="n">old_description</span> <span class="o">=</span> <span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s1">&#39;description&#39;</span><span class="p">]</span>
 
-    <span class="c1"># create Playlist if not yours</span>
+        <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">InputException</span><span class="p">(</span><span class="n">item_value</span><span class="o">=</span><span class="n">collection_uri</span><span class="p">,</span> <span class="n">valid_values</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;album&quot;</span><span class="p">,</span> <span class="s2">&quot;playlist&quot;</span><span class="p">),</span> <span class="n">valid_types</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span>
+
+    <span class="c1"># create a Playlist if not yours</span>
     <span class="n">current_user_id</span> <span class="o">=</span> <span class="n">value_from_dict</span><span class="p">(</span><span class="n">spotify</span><span class="o">.</span><span class="n">get_current_users_profile</span><span class="p">())[</span><span class="s1">&#39;id&#39;</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">collection_owner_id</span> <span class="o">!=</span> <span class="n">current_user_id</span><span class="p">:</span>
         <span class="n">new_playlist</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">create_playlist</span><span class="p">(</span>
             <span class="n">user_id</span><span class="o">=</span><span class="n">current_user_id</span><span class="p">,</span>
-            <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">]</span><span class="si">}</span><span class="s2"> (Shuffled)&quot;</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
             <span class="n">public</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
             <span class="n">collaborative</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="n">description</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;reshuffled Playlist of &#39;</span><span class="si">{</span><span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39; created by </span><span class="si">{</span><span class="n">collection_owner_type</span><span class="si">}</span><span class="s2"> &#39;</span><span class="si">{</span><span class="n">collection_owner_name</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
+            <span class="n">description</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;reshuffled Playlist of </span><span class="si">{</span><span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">]</span><span class="si">}</span><span class="s2"> created by </span><span class="si">{</span><span class="n">collection_owner_type</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">collection_owner_name</span><span class="si">}</span><span class="s2">&quot;</span>
         <span class="p">)</span>
 
         <span class="n">collection_id</span> <span class="o">=</span> <span class="n">uri_to_id</span><span class="p">(</span><span class="n">key_from_dict</span><span class="p">(</span><span class="n">new_playlist</span><span class="p">))</span>
         <span class="n">spotify</span><span class="o">.</span><span class="n">add_custom_playlist_cover_image</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">,</span> <span class="n">b64_image</span><span class="o">=</span><span class="n">DEFAULT_IMAGE</span><span class="p">)</span>
 
-    <span class="c1"># update Playlist name if it is yours (optional step)</span>
+    <span class="c1"># update the Playlist name if it is yours (optional step)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">new_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">]</span><span class="si">}</span><span class="s2"> (Shuffled)&quot;</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;(Shuffled)&quot;</span><span class="p">)</span> <span class="k">else</span> <span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">]</span>
-        <span class="n">new_description</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;reshuffled Playlist&quot;</span> <span class="k">if</span> <span class="n">old_description</span> <span class="o">==</span> <span class="s2">&quot;&quot;</span> <span class="k">else</span> <span class="n">old_description</span>
+        <span class="k">if</span> <span class="n">backup_dir</span><span class="p">:</span>
+            <span class="n">save_file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">backup_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;backup_</span><span class="si">{</span><span class="n">collection_id</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y%m</span><span class="si">%d</span><span class="s2">-%H%M%S&quot;</span><span class="p">)</span><span class="si">}</span><span class="s2">.json&quot;</span><span class="p">)</span>
+            <span class="n">save_playlist_state</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="n">save_file</span><span class="p">)</span>
 
+        <span class="n">new_description</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;reshuffled Playlist&quot;</span> <span class="k">if</span> <span class="n">old_description</span> <span class="o">==</span> <span class="s2">&quot;&quot;</span> <span class="k">else</span> <span class="n">old_description</span>
         <span class="n">spotify</span><span class="o">.</span><span class="n">change_playlist_details</span><span class="p">(</span>
             <span class="n">playlist_id</span><span class="o">=</span><span class="n">collection_id</span><span class="p">,</span>
-            <span class="n">name</span><span class="o">=</span><span class="n">new_name</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="n">collection</span><span class="p">[</span><span class="n">collection_uri</span><span class="p">][</span><span class="s2">&quot;name&quot;</span><span class="p">],</span>
             <span class="n">public</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
             <span class="n">collaborative</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
             <span class="n">description</span><span class="o">=</span><span class="n">new_description</span>
@@ -263,17 +314,27 @@
     <span class="c1"># Remove unwanted Tracks</span>
     <span class="n">tracks_to_keep</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">collection_tracks</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
     <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">remove_tracks</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">remove_tracks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;duplicate&quot;</span><span class="p">:</span>
-            <span class="c1"># Two Tracks are duplicates, if both track name and artist ID match</span>
-            <span class="n">hashable_collection_tracks</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">&quot;uri&quot;</span><span class="p">:</span> <span class="n">current_track_uri</span> <span class="p">,</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">current_track</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">],</span> <span class="s2">&quot;artist&quot;</span><span class="p">:</span> <span class="n">current_track</span><span class="p">[</span><span class="s2">&quot;artists&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">&quot;id&quot;</span><span class="p">]}</span> <span class="k">for</span> <span class="n">current_track_uri</span><span class="p">,</span> <span class="n">current_track</span> <span class="ow">in</span> <span class="n">collection_tracks</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
-            <span class="n">tracks_to_keep</span> <span class="o">=</span> <span class="n">remove_duplicates</span><span class="p">(</span><span class="n">tracks</span><span class="o">=</span><span class="n">hashable_collection_tracks</span><span class="p">)</span>
+        <span class="k">match</span> <span class="n">remove_tracks</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+            <span class="k">case</span> <span class="s2">&quot;duplicate&quot;</span><span class="p">:</span>
+                <span class="c1"># Two Tracks are duplicated if both track name and artist ID match</span>
+                <span class="n">hashable_collection_tracks</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">&quot;uri&quot;</span><span class="p">:</span> <span class="n">current_track_uri</span><span class="p">,</span>
+                        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">current_track</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">],</span>
+                        <span class="s2">&quot;artist&quot;</span><span class="p">:</span> <span class="n">current_track</span><span class="p">[</span><span class="s2">&quot;artists&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">&quot;id&quot;</span><span class="p">]</span>
+                    <span class="p">}</span>
+                    <span class="k">for</span> <span class="n">current_track_uri</span><span class="p">,</span> <span class="n">current_track</span> <span class="ow">in</span> <span class="n">collection_tracks</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">current_track_uri</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;spotify:local:&quot;</span><span class="p">)</span> <span class="c1"># ignore local tracks</span>
+                <span class="p">]</span>
+                <span class="n">tracks_to_keep</span> <span class="o">=</span> <span class="n">remove_duplicates</span><span class="p">(</span><span class="n">tracks</span><span class="o">=</span><span class="n">hashable_collection_tracks</span><span class="p">)</span>
 
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">current_track_uri</span><span class="p">,</span> <span class="n">current_track</span> <span class="ow">in</span> <span class="n">collection_tracks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="c1"># remove track if pattern matches</span>
-                <span class="c1"># Note: Can remove Tracks &quot;unintentionally&quot; e.g. if pattern is &quot;Live in&quot; (Live/Concert Version), &quot;Live in the moment&quot; by &#39;Portugal. The Man&#39; gets removed</span>
-                <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">pattern</span><span class="o">=</span><span class="n">remove_tracks</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">string</span><span class="o">=</span><span class="n">current_track</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">],</span> <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">):</span>
-                    <span class="n">tracks_to_keep</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">current_track_uri</span><span class="p">)</span>
+            <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">current_track_uri</span><span class="p">,</span> <span class="n">current_track</span> <span class="ow">in</span> <span class="n">collection_tracks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="c1"># remove track if pattern matches</span>
+                    <span class="c1"># Note: Can remove Tracks &quot;unintentionally&quot; e.g. if pattern is &quot;Live in&quot; (Live/Concert Version),</span>
+                    <span class="c1">#  &quot;Live in the moment&quot; by &#39;Portugal. The Man&#39; gets removed</span>
+                    <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">pattern</span><span class="o">=</span><span class="n">remove_tracks</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">string</span><span class="o">=</span><span class="n">current_track</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">],</span> <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">):</span>
+                        <span class="n">tracks_to_keep</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">current_track_uri</span><span class="p">)</span>
 
         <span class="n">remove_tracks</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 
@@ -307,7 +368,7 @@
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">check_spotify_ids</span><span class="p">(</span><span class="n">spotify_ids</span><span class="o">=</span><span class="n">album_ids</span><span class="p">):</span>
         <span class="n">invalid_ids</span> <span class="o">=</span> <span class="n">get_invalid_spotify_ids</span><span class="p">(</span><span class="n">spotify_ids</span><span class="o">=</span><span class="n">album_ids</span><span class="p">)</span>
-        <span class="k">raise</span> <span class="n">SpotifyIdException</span><span class="p">(</span><span class="n">invalid_id</span><span class="o">=</span><span class="n">invalid_ids</span><span class="p">,</span> <span class="n">id_type</span><span class="o">=</span><span class="s2">&quot;album&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="n">SpotifyIdException</span><span class="p">(</span><span class="n">invalid_id</span><span class="o">=</span><span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">invalid_ids</span><span class="p">),</span> <span class="n">id_type</span><span class="o">=</span><span class="s2">&quot;album&quot;</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">playlist_name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
         <span class="k">raise</span> <span class="n">InputException</span><span class="p">(</span><span class="n">item_value</span><span class="o">=</span><span class="n">playlist_name</span><span class="p">,</span> <span class="n">valid_values</span><span class="o">=</span><span class="s2">&quot;(suitable playlist name)&quot;</span><span class="p">,</span> <span class="n">valid_types</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span>
@@ -324,7 +385,6 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">get_id</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
         <span class="k">raise</span> <span class="n">InputException</span><span class="p">(</span><span class="n">item_value</span><span class="o">=</span><span class="n">get_id</span><span class="p">,</span> <span class="n">valid_values</span><span class="o">=</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">valid_types</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
 
-
     <span class="c1"># Fetch Track</span>
     <span class="n">album_tracks</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">album_id</span> <span class="ow">in</span> <span class="n">album_ids</span><span class="p">:</span>
@@ -335,7 +395,7 @@
     <span class="c1"># Create Playlist</span>
     <span class="k">if</span> <span class="n">description</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">album_names</span> <span class="o">=</span> <span class="p">[</span><span class="n">current_album</span><span class="p">[</span><span class="s1">&#39;name&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">current_album</span> <span class="ow">in</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_several_albums</span><span class="p">(</span><span class="n">album_ids</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
-        <span class="n">description</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Collected Tracks from Albums: &#39;</span><span class="si">{</span><span class="s2">&quot;&#39;, &#39;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">album_names</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
+        <span class="n">description</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Collected Tracks from Albums: </span><span class="si">{</span><span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">album_names</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
 
     <span class="n">new_playlist</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">create_playlist</span><span class="p">(</span>
         <span class="n">user_id</span><span class="o">=</span><span class="n">value_from_dict</span><span class="p">(</span><span class="n">spotify</span><span class="o">.</span><span class="n">get_current_users_profile</span><span class="p">())[</span><span class="s1">&#39;id&#39;</span><span class="p">],</span>
@@ -352,23 +412,22 @@
         <span class="n">track_uris</span><span class="o">=</span><span class="n">shuffled_tracks</span>
     <span class="p">)</span>
 
-
     <span class="k">if</span> <span class="n">get_id</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_playlist</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">new_playlist_id</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_playlist</span><span class="p">(</span><span class="n">playlist_id</span><span class="o">=</span><span class="n">new_playlist_id</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="kc">None</span></div>
 
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;&quot;&quot;&quot;</span>
-    <span class="c1"># save_playlist_state(playlist_id=&quot;5PPHCyClHIW1SgHWuRQLqh&quot;, filepath=&quot;code_backend/development_and_testing/debugging.json&quot;)</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.secondary_methods</span><span class="w"> </span><span class="kn">import</span> <span class="n">urls_to_uris</span>
-    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">urls_to_uris</span><span class="p">(</span><span class="n">spotify_urls</span><span class="o">=</span><span class="p">[</span>
-        <span class="s2">&quot;https://open.spotify.com/playlist/2mD7jZO2qeviKcmbs9q62N?si=dc0d3f62e70b4c97&quot;</span><span class="p">,</span> <span class="c1"># Arcane</span>
-        <span class="s2">&quot;https://open.spotify.com/playlist/0Y5sbr9NFTybZ1g9Yxijuh?si=e76af434fe1a42dc&quot;</span><span class="p">,</span> <span class="c1"># Epic</span>
-        <span class="s2">&quot;https://open.spotify.com/playlist/5PPHCyClHIW1SgHWuRQLqh?si=820576619f3b4523&quot;</span><span class="p">,</span> <span class="c1"># Motorrad</span>
-        <span class="s2">&quot;https://open.spotify.com/playlist/1E9TmoQuyE1KuXwSdvf85I?si=75bd3985d3e7466b&quot;</span> <span class="c1"># Transformers</span>
-    <span class="p">]):</span>
-        <span class="n">organize_collection</span><span class="p">(</span><span class="n">collection_uri</span><span class="o">=</span><span class="n">i</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># save_playlist_state(&quot;5kuT9ddlqoiZjW7cgnDv2X&quot;, &quot;/home/simon/git_repos/MusicPlayer/code_backend/development_and_testing/debugging.json&quot;)</span>
+    <span class="n">organize_collection</span><span class="p">(</span>
+        <span class="n">collection_uri</span><span class="o">=</span><span class="s2">&quot;spotify:playlist:6bRkO7PLCXgmV4EJH52iU4&quot;</span><span class="p">,</span>
+        <span class="n">remove</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;duplicate&#39;</span><span class="p">],</span>
+        <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="c1"># backup_to=&quot;/home/simon/git_repos/MusicPlayer/Databases/JSON_Files&quot;</span>
+    <span class="p">)</span>
 </pre></div>
 
            </div>

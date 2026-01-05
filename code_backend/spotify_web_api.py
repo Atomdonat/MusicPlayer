@@ -1,19 +1,17 @@
 """
-    Implementation of the Spotify Web API to fit project purpose
+    Implementation of the Spotify Web API to fit the project purpose
 """
-import json
-from types import NoneType
-
-from selenium.common import WebDriverException
 
 from code_backend.shared_config import *
 from code_backend.secondary_methods import (
-    check_limits, check_token_expired, value_from_dict,
+    check_limits, check_token_expired,
+    value_from_dict, as_list, remove_key_recursively, merge_dicts, as_set,
     update_env_key, image_from_url, print_debug,
-    absolute_path, remove_key_recursively, json_to_file,
+    absolute_path, json_to_file,
     check_spotify_id, check_spotify_ids, check_spotify_uri, check_spotify_uris,
     get_invalid_spotify_ids, get_invalid_spotify_uris, check_spotify_user_ids, uri_to_id, url_to_uri,
-    check_env_file
+    check_env_file,
+    domain_from_url, sanitize, list_contains_local
 )
 from code_backend.exceptions import (
     HttpException, RequestException, CustomException, InputException,
@@ -29,18 +27,17 @@ from code_backend.exceptions import (
 check_env_file(ENV_PATH)
 
 
-def request_regular_token(use_credentials: bool = False, force_new_token: bool = False) -> None:
+def request_regular_token(force_new_token: bool = False) -> None:
     """
-    Request an access token, using the Authorization Code Flow tutorial and cache it in the .env file. If Spotify credentials are found in .env file, the script runs the login automated. Else User interaction is needed.
-    
+    Request an access token, using the Authorization Code Flow tutorial and cache it in the .env file. For the initial request User interaction is needed.
+
     **Official API Documentation:** https://developer.spotify.com/documentation/web-api/tutorials/code-flow
 
-    **Note:** using credentials can lead to some API requests returning the http error code 500
+    **Note:** Spotify credentials needed for authentication (using credentials can lead to some API requests returning the http error code 500)
 
-    :param use_credentials: True: use credentials inside .env file to be logged in automatically; False: log-in manually
     :param force_new_token: Whether to force a new access token (e.g. if env key has not been set yet)
     :return: caches token in .env
-    :raises CustomException: If Exception occurs
+    :raises CustomException: if Exception occurs
     :raises InputException: if input is invalid
     """
 
@@ -49,15 +46,6 @@ def request_regular_token(use_credentials: bool = False, force_new_token: bool =
 
     if not force_new_token and len(os.getenv("REGULAR_TOKEN")) > 0:
         return refresh_access_token()
-
-    if not isinstance(use_credentials, bool):
-        raise InputException(item_value=use_credentials, valid_values=(True, False), valid_types=bool)
-
-    if not use_credentials and not (len(SPOTIFY_USERNAME) > 0 and len(SPOTIFY_PASSWORD) > 0):
-        raise CustomException(
-            error_message="No credentials provided",
-            more_infos="Check your credentials in .env (if stored there)"
-        )
 
     app = Flask(__name__)
 
@@ -80,7 +68,6 @@ def request_regular_token(use_credentials: bool = False, force_new_token: bool =
         auth_url = 'https://accounts.spotify.com/authorize?' + urlencode(query_params)
         return redirect(auth_url)
 
-    # @app.route('/')
     @app.route('/callback')
     def callback():
         # Extract the 'code' and 'state' parameters from the URL
@@ -112,82 +99,86 @@ def request_regular_token(use_credentials: bool = False, force_new_token: bool =
         else:
             return f"Error: {response.text}", response.status_code
 
-    def run_flask_app():
-        """Run Flask app in a separate thread."""
-        app.run(port=8080, debug=True, use_reloader=False)
+    def run_server():
+        """Start the Flask app in a new thread using Waitress on the host and port specified in .env REDIRECT_URI"""
+        host, port = urlparse(REDIRECT_URI).netloc.split(":")
+        serve(app, host=host, port=port)
 
     def automated_request_handling():
         """
         Request a new Access Token from spotify
 
-        :return:
+        Note: Spotify credentials needed for authentication
+
         :raises CustomException: If Exception occurs
         """
-        wait_timeout = 120  # seconds
+        wait_timeout = 300  # seconds
 
         driver = webdriver.Firefox()
         driver.implicitly_wait(WAIT_TIME)
+        auth_uri = f"{domain_from_url(REDIRECT_URI)}/login"
+
         try:
-            driver.get("http://localhost:8080/login")
+            driver.get(auth_uri)
+
         except WebDriverException as error:
-            raise CustomException(error_message=error, more_infos="Exception occurred while starting selenium on 'http://localhost:8080/login'")
-
-        if use_credentials:
-            try:
-                driver.find_element("id", "login-username").send_keys(SPOTIFY_USERNAME)
-                driver.find_element("id", "login-password").send_keys(SPOTIFY_PASSWORD)
-                driver.find_element("id", "login-button").click()
-            except NoSuchElementException as error:
-                # can occur if f.e. requested too many access tokens in a short period of time => Spotify requests 2FA on login (no password element)
-                raise CustomException(
-                    error_message=error,
-                    more_infos="Exception occurred because Selenium could not find all elements 'login-username', 'login-password', 'login-button'"
-                )
+            raise CustomException(error_message=error, more_infos=f"Exception occurred while starting selenium on '{auth_uri}'")
 
         try:
-            # else: login manually while script waits up to 2 min
             WebDriverWait(driver, wait_timeout).until(
-                lambda d: d.current_url.startswith("http://localhost:8080/callback?code=")
+                lambda d: d.current_url.startswith(f"{REDIRECT_URI}?code=")
             )
 
-            raw_data_tab = driver.find_element(By.ID, 'rawdata-tab')
-            raw_data_tab.click()
+            body_text = WebDriverWait(driver, 10).until(
+                EC.presence_of_element_located((By.TAG_NAME, "body"))
+            ).text
 
-            # Allow time for content to load
-            time.sleep(1)
+            # if body_text.startswith("Error"):
 
-            # Locate the content within the "Raw Data" panel
-            token_data = json.loads(driver.find_element(By.TAG_NAME, 'pre').text)
-            relevant_data = {
-                'access_token': token_data['access_token'],
-                'token_type': 'Bearer',
-                'expires': int(time.time()) + token_data['expires_in']
-            }
-            update_env_key("REGULAR_TOKEN", json.dumps(relevant_data))
-            update_env_key("REFRESH_TOKEN", json.dumps({"refresh_token": token_data['refresh_token']}))
-            update_env_key("AUTHORIZED_SCOPES", json.dumps({"scope": token_data['scope']}))
+            if True:
+                raw_data_tab = driver.find_element(By.ID, 'rawdata-tab')
+                raw_data_tab.click()
+
+                # Allow time for content to load
+                time.sleep(1)
+
+                # Locate the content within the "Raw Data" panel
+                token_data = json.loads(driver.find_element(By.TAG_NAME, 'pre').text)
+                relevant_data = {
+                    'access_token': token_data['access_token'],
+                    'token_type': 'Bearer',
+                    'expires': int(time.time()) + token_data['expires_in']
+                }
+                update_env_key("REGULAR_TOKEN", json.dumps(relevant_data))
+                update_env_key("REFRESH_TOKEN", json.dumps({"refresh_token": token_data['refresh_token']}))
+                update_env_key("AUTHORIZED_SCOPES", json.dumps({"scope": token_data['scope']}))
 
         except TimeoutException as error:
-            CustomException(
+            raise CustomException(
                 error_message=error,
-                more_infos="Either the credentials are incorrect or the user has not logged in. \n  - Check your credentials in .env (if stored there)\n  - if script aborted before finishing to enter credentials increment wait_timeout"
+                more_infos="Either the credentials are incorrect or the user has not logged in. \n  - if script aborted before finishing to enter credentials increment wait_timeout"
+            )
+
+        except NoSuchElementException as error:
+            raise CustomException(
+                error_message=error,
+                more_infos="Faulty Authentication Process or wrong API Credentials"
             )
 
         except Exception as error:
-            CustomException(
+            raise CustomException(
                 error_message=error
             )
 
         finally:
-            driver.close()
+            driver.quit()
 
-    # Start Flask app in a separate thread
-    flask_thread = threading.Thread(target=run_flask_app)
-    flask_thread.daemon = True
-    flask_thread.start()
+    # Start the server in a background thread
+    server_thread = Thread(target=run_server, daemon=True)
+    server_thread.start()
 
     # Give Flask a moment to start
-    time.sleep(1)
+    time.sleep(2)
 
     # Run Selenium in the main thread
     automated_request_handling()
@@ -345,7 +336,7 @@ def api_request_data(
         raise InputException(item_value=url, valid_values="URLs (https://example.com)", valid_types=str)
 
     if not isinstance(request_type, str):
-        raise InputException(item_value=request_type, valid_values=["GET", "POST", "DELETE", "PUT"], valid_types=str)
+        raise InputException(item_value=request_type, valid_values=("GET", "POST", "DELETE", "PUT"), valid_types=str)
 
     if not isinstance(json_data, (dict, str, NoneType)):
         raise InputException(item_value=json_data, valid_values="(depend on specific request)", valid_types=(dict, str, NoneType))
@@ -1152,19 +1143,19 @@ def toggle_playback_shuffle(new_state: bool, target_device_id: str = None) -> No
         request_type="PUT"
     )
 
-
+# Todo: Figure out if working
 def get_recently_played_tracks(limit: int, after: int = None, before: int = None) -> dict:
     """
     Get tracks from the current user's recently played tracks. Note: Currently doesn't support podcast episodes.
     
-    **Needed Scopes:** user-read-recently-played'
+    **Needed Scopes:** user-read-recently-played
     
     **Official API Documentation:** https://developer.spotify.com/documentation/web-api/reference/get-recently-played
 
     :param limit: The maximum number of items to return. Default: 20. Minimum: 1. Maximum: 50.
     :param after: A Unix timestamp in milliseconds. Returns all items after (but not including) this cursor position. If after is specified, before must not be specified.
     :param before: A Unix timestamp in milliseconds. Returns all items before (but not including) this cursor position. If before is specified, after must not be specified.
-    :return: Dict containing Spotify Tracks, in the form of {track_uri: track}
+    :return: Dict containing Spotify Tracks, in the form of {track_uri: {"track": track, "context": context}}
     :raises InputException: if input is invalid
     :raises LimitException: if limit is invalid
     :raises CustomException: If Exception occurs
@@ -1181,6 +1172,7 @@ def get_recently_played_tracks(limit: int, after: int = None, before: int = None
 
         if before:
             print(f"{CORANGE}ignoring parameter before", TEXTCOLOR)
+
     elif before:
         if not isinstance(before, int):
             raise InputException(item_value=before, valid_values="valid Unix timestamp in milliseconds", valid_types=int)
@@ -1188,11 +1180,7 @@ def get_recently_played_tracks(limit: int, after: int = None, before: int = None
         url = f"https://api.spotify.com/v1/me/player/recently-played?limit={limit}&before={before}"
 
     else:
-        CustomException(
-            error_message="Either after or before must be specified",
-            more_infos=f"after={after}; before={before}"
-        )
-        return
+        url = f"https://api.spotify.com/v1/me/player/recently-played?limit={limit}"
 
     check_limits(limit=limit, max_limit=50)
 
@@ -1201,7 +1189,10 @@ def get_recently_played_tracks(limit: int, after: int = None, before: int = None
         request_type="GET"
     )
 
-    return {current_item["track"]["uri"]: current_item["track"] for current_item in response["items"]}
+    tracks = {current_item["track"]["uri"]: {"track": current_item["track"], "context": current_item["context"]} for current_item in response["items"]}
+    json_to_file("code_backend/development_and_testing/debugging.json", tracks, True)
+
+    return tracks
 
 
 def get_the_users_queue() -> dict:
@@ -1378,8 +1369,8 @@ def change_playlist_details(playlist_id: str, name: str, public: bool, collabora
         raise InputException(item_value=description, valid_values="(suitable playlist description)", valid_types=str)
 
     json_data = {
-        'name': name,
-        'description': description,
+        'name': sanitize(name),
+        'description': sanitize(description),
         'public': public,
         'collaborative': collaborative,
     }
@@ -1457,7 +1448,7 @@ def get_playlist_items(playlist_id: str, get_duration: bool = False, ignore_mark
 
 def update_playlist_items(playlist_id: str, track_uris: list[str]) -> None:
     """
-    Own implementation to update a Playlist
+    Own implementation to update a Playlist. Currently, ignores local files.
     
     **Needed Scopes:** playlist-read-private, playlist-modify-public, playlist-modify-private
 
@@ -1480,7 +1471,7 @@ def update_playlist_items(playlist_id: str, track_uris: list[str]) -> None:
     if len(items) > 0:
         remove_playlist_items(
             playlist_id=playlist_id,
-            track_uris=list(items.keys())
+            track_uris=as_list(items, key=True)
         )
 
     # Add new items
@@ -1492,7 +1483,7 @@ def update_playlist_items(playlist_id: str, track_uris: list[str]) -> None:
 
 def add_items_to_playlist(playlist_id: str, track_uris: list[str]) -> None:
     """
-    Append one or more items to a user's playlist.
+    Append one or more items to a user's playlist. Currently, ignores local files.
     
     **Needed Scopes:** playlist-modify-public, playlist-modify-private
     
@@ -1504,7 +1495,6 @@ def add_items_to_playlist(playlist_id: str, track_uris: list[str]) -> None:
     :raises SpotifyIdException: if spotify id is invalid
     :raises SpotifyUriException: if spotify uri is invalid
     """
-
     if not check_spotify_id(spotify_id=playlist_id):
         raise SpotifyIdException(invalid_id=playlist_id, id_type="playlist")
 
@@ -1512,6 +1502,15 @@ def add_items_to_playlist(playlist_id: str, track_uris: list[str]) -> None:
         invalid_uris = ",".join(get_invalid_spotify_uris(spotify_uris=track_uris))
         raise SpotifyUriException(invalid_uri=invalid_uris, uri_type="track")
 
+    # remove local tracks
+    local_track_uris = list_contains_local(track_uris=track_uris)
+    track_uris = [track_uri for track_uri in track_uris if track_uri not in local_track_uris]
+
+    # remove tracks already in the playlist
+    current_playlist_uris: set[str] = as_set(get_playlist_items(playlist_id=playlist_id), key=True)
+    track_uris: list[str] = [uri for uri in track_uris if uri not in current_playlist_uris]
+
+    # Fixme: add exception-catch if track does not exist (add any but that)
     for current_offset in range(0, len(track_uris), 100):
         # Note: The position [...] If omitted, the items will be appended to the playlist. [...]
         #  -> no position should work. Otherwise or if position is needed uncomment and update value
@@ -1531,7 +1530,7 @@ def add_items_to_playlist(playlist_id: str, track_uris: list[str]) -> None:
 
 def remove_playlist_items(playlist_id: str, track_uris: list[str]) -> None:
     """
-    Remove one or more items from a user's playlist (all appearances with these URIs/all Duplicates).
+    Remove one or more items from a user's playlist (all appearances with these URIs/all Duplicates). Currently, ignores local files.
     
     **Needed Scopes:** playlist-modify-public, playlist-modify-private
     
@@ -1551,18 +1550,23 @@ def remove_playlist_items(playlist_id: str, track_uris: list[str]) -> None:
         invalid_uris = ",".join(get_invalid_spotify_uris(spotify_uris=track_uris))
         raise SpotifyUriException(invalid_uri=invalid_uris, uri_type="track")
 
-    track_dict = get_several_tracks(track_ids=[uri_to_id(i) for i in track_uris])
-    original_tracks = get_original_tracks(track_dict)
-    track_dict = [{"uri": item} for item in original_tracks]
+    # ignore local tracks
+    local_track_uris = list_contains_local(track_uris=track_uris)
+    track_dict = get_several_tracks(track_ids=[uri_to_id(i) for i in track_uris if i not in local_track_uris])
 
+    # relink regional tracks to their original version
+    original_tracks = get_original_tracks(
+        track_uris=as_list(track_dict, key=True),
+        context_uri=f"spotify:playlist:{playlist_id}"
+    )
+
+
+    track_uris = [{"uri": item} for item in original_tracks]
     for current_offset in range(0, len(track_uris), 100):
-        json_data = {
-            'tracks': track_dict[current_offset:current_offset + 100],
-        }
         api_request_data(
             url=f"https://api.spotify.com/v1/playlists/{playlist_id}/tracks",
             request_type="DELETE",
-            json_data=json_data
+            json_data={'tracks': track_uris[current_offset:current_offset + 100],}
         )
 
 
@@ -1702,11 +1706,12 @@ def create_playlist(user_id: str, name: str, public: bool = True, collaborative:
         raise InputException(item_value=description, valid_values="(suitable playlist description)", valid_types=str)
 
     json_data = {
-        "name": name,
-        "description": description,
+        "name": sanitize(name),
+        "description": sanitize(description),
         "public": public,
         "collaborative": collaborative,
     }
+
     response = api_request_data(
         url=f"https://api.spotify.com/v1/users/{user_id}/playlists",
         request_type="POST",
@@ -1902,6 +1907,7 @@ def get_several_tracks(track_ids: list[str], ignore_market: bool = False) -> dic
     **Official API Documentation:** https://developer.spotify.com/documentation/web-api/reference/get-several-tracks
 
     :param track_ids: A list of the Spotify IDs to be checked.
+    :param ignore_market: Whether to ignore market.
     :return: Dict containing Spotify Tracks, in the form of {track_uri: track}
     :raises SpotifyIdException: if spotify id is invalid
     :raises InputException: if input is invalid
@@ -2075,7 +2081,7 @@ def get_several_tracks_audio_features(track_ids: list[str]) -> dict | None:
     return audio_features
 
 
-def get_original_tracks(tracks: dict) -> dict | None:
+def get_original_tracks(track_uris: list[str], context_uri: str = None) -> dict | None:
     """
     If the track has been relinked, the response contains a linked_from object containing information about the original
     track. In the example above, the track that was requested had the Spotify URI spotify:track:6kLCHFM39wkFjOuyPGLGeQ.
@@ -2086,28 +2092,52 @@ def get_original_tracks(tracks: dict) -> dict | None:
     
     **Official API Documentation:** https://developer.spotify.com/documentation/web-api/concepts/track-relinking
 
-    :param tracks: Dict containing Spotify Tracks, in the form of {track_uri: track}
+    :param track_uris: List containing Spotify Track URIs
+    :param context_uri: Spotify URI of the track to get the original version of.
     :return: Dict containing original Spotify Tracks, in the form of {track_uri: track}
     :raises SpotifyIdException: if spotify id is invalid
     :raises InputException: if input is invalid
     """
 
-    if not isinstance(tracks, dict):
-        raise InputException(item_value=tracks, valid_values="{'spotify:track:${track_id}': {...}, ..., 'spotify:track:${track_id}': {...}}", valid_types=dict)
+    if not check_spotify_uris(spotify_uris=track_uris):
+        invalid_uris = ",".join(get_invalid_spotify_uris(spotify_uris=track_uris))
+        raise SpotifyUriException(invalid_uri=invalid_uris, uri_type="track")
 
-    original_tracks = dict()
-    for current_track_uri, current_track in tracks.items():
-        if not isinstance(current_track, dict):
-            raise InputException(item_value=current_track, valid_values="{'spotify:track:${track_id}': {...}}", valid_types=dict)
+    context_id, context_type = uri_to_id(context_uri, get_type=True) if context_uri else (None, None)
+    current_context_content: dict = dict()
+    match context_type:
+        case "playlist":
+            current_context_content: dict = get_playlist_items(playlist_id=context_id)
+        case "album":
+            current_context_content: dict = get_album_tracks(album_id=context_id)
+        case _:
+            current_context_content: dict = get_several_tracks(track_ids=[uri_to_id(track_uri) for track_uri in track_uris])
 
-        if current_track.get("linked_from", False):
-            original_track_id = current_track.get("linked_from")["id"]
-            original_track = get_track(track_id=original_track_id, ignore_market=True)
+    # request tracks if they are not included by the context items
+    missing_track_uris = set(track_uris).difference(as_set(current_context_content, key=True))
+    if missing_track_uris:
+        current_context_content = merge_dicts(
+            dict_a=get_several_tracks(track_ids=[uri_to_id(track_uri) for track_uri in track_uris]),
+            dict_b=current_context_content
+        )
 
-            original_tracks.update(original_track)
+    # replace relinked Track URIs with the original one if it exists
+    resolved_track_uris = list()
+    for current_track_uri in track_uris:
+        if current_track_uri in current_context_content:
+            current_track = current_context_content[current_track_uri]
+            if current_track.get("linked_from", False):
+                resolved_track_uris.append(current_track["linked_from"]["uri"])
+            else:
+                resolved_track_uris.append(current_track["uri"])
 
-        else:
-            original_tracks.update({current_track_uri: current_track})
+    # get Track information on original tracks (optional)
+    #     - needed for the form {track_uri: track}
+    #     - obsolete if only URI needed
+    original_tracks = get_several_tracks(
+        track_ids=[uri_to_id(track_uri) for track_uri in resolved_track_uris],
+        ignore_market=True
+    )
 
     return original_tracks
 
@@ -2286,3 +2316,8 @@ def get_followed_artists(get_type: str = "artist") -> dict | None:
 
 if __name__ == '__main__':
     """"""
+    request_regular_token(force_new_token=True)
+    # request_extended_token()
+
+    # tmp = get_currently_playing_track()
+    # print(json.dumps(tmp, indent=4))

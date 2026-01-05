@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>General Information &mdash; MusicPlayer 1.16.1 documentation</title>
+  <title>General Information &mdash; MusicPlayer 1.17.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=46d28e57"></script>
+      <script src="_static/documentation_options.js?v=937f4017"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -116,8 +116,8 @@ now</p></li>
 </li>
 <li><p>using market with Playlist can lead to errors <a class="reference external" href="https://developer.spotify.com/documentation/web-api/concepts/track-relinking">Spotify Track
 Relinking</a></p></li>
-<li><p>catching exceptions can be a helpful but uncommon benefit (If error
-do B else do A)</p>
+<li><p>catching exceptions can be a helpful but uncommon benefit (If error do
+B else do A)</p>
 <ul>
 <li><p>Catch Exceptions early on</p></li>
 </ul>
@@ -126,10 +126,9 @@ do B else do A)</p>
 <li><p>added separate CHANGELOG.md file to better track changes and shorten
 commit messages</p></li>
 <li><p>do not reset Database before Analyzing anything (No Data in DB -&gt; no
-Data to analyse)</p></li>
-<li><p>you won’t get an error (or smth. similar) if you cross the API
-request limit (using spotipy; for each request the delay grows
-exponentially)</p></li>
+Data to analyze)</p></li>
+<li><p>you won’t get an error (or smth. similar) if you cross the API request
+limit (using spotipy; for each request the delay grows exponentially)</p></li>
 <li><p>spotipy is a shitty library no documentation -&gt; if it is bad do it
 yourself but better (=&gt; <code class="docutils literal notranslate"><span class="pre">spotify_web_api.py</span></code>)</p></li>
 <li><p>where there is a problem, there is another public repo/service
@@ -144,6 +143,7 @@ an error or not (Though, the documentations cURL request always says
 readthedocs.yaml)</p></li>
 <li><p>among other attributes ‘.env’ is also part of globals() (leaking API
 keys is bad)</p></li>
+<li><p>interacting with a webserver without an internet connection won’t work</p></li>
 </ul>
 </section>
 <section id="code-comment-highlighting-in-pycharm">
@@ -175,8 +175,7 @@ keys is bad)</p></li>
 </li>
 <li><p>HACK:</p>
 <ul>
-<li><p>Usage: Used to mark code that is a workaround or temporary
-solution.</p></li>
+<li><p>Usage: Used to mark code that is a workaround or temporary solution.</p></li>
 <li><p>Pattern: <code class="docutils literal notranslate"><span class="pre">\bhack\b.*</span></code></p></li>
 <li><p>Main Color: <code class="docutils literal notranslate"><span class="pre">#9370DB</span></code></p></li>
 <li><p>Darker Version: <code class="docutils literal notranslate"><span class="pre">#7D60BF</span></code></p></li>
@@ -192,8 +191,7 @@ solution.</p></li>
 </li>
 <li><p>Method Progress Status:</p>
 <ul>
-<li><p>Usage: Used to mark the development progress of methods (see
-below)</p></li>
+<li><p>Usage: Used to mark the development progress of methods (see below)</p></li>
 <li><p>Pattern: <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">\bmps\b.*</span></code></p></li>
 <li><p>Main Color: <code class="docutils literal notranslate"><span class="pre">#C77DBB</span></code></p></li>
 <li><p>Darker Version: <code class="docutils literal notranslate"><span class="pre">#C36F85</span></code></p></li>
@@ -217,8 +215,8 @@ below)</p></li>
 </li>
 <li><p>WARNING:</p>
 <ul>
-<li><p>Usage: Used to indicate something that might need attention or
-could be problematic.</p></li>
+<li><p>Usage: Used to indicate something that might need attention or could
+be problematic.</p></li>
 <li><p>Pattern: <code class="docutils literal notranslate"><span class="pre">\bwarning\b.*</span></code></p></li>
 <li><p>Main Color: <code class="docutils literal notranslate"><span class="pre">#FFA500</span></code></p></li>
 <li><p>Darker Version: <code class="docutils literal notranslate"><span class="pre">#E69500</span></code></p></li>
@@ -254,9 +252,9 @@ RemoteDisconnected(‘Remote end closed connection without response’))
 <ul>
 <li><p>Solution: “Since the client credentials flow does not include
 authorization, only endpoints that do not access user information
-can be accessed. You can use another authentication flow for
-getting recently played tracks from a user. Let me know if you
-have any questions!”</p></li>
+can be accessed. You can use another authentication flow for getting
+recently played tracks from a user. Let me know if you have any
+questions!”</p></li>
 <li><p>Source:
 <a class="reference external" href="https://community.spotify.com/t5/Spotify-for-Developers/500-internal-server-error/m-p/5400938/highlight/true#M4961">https://community.spotify.com/t5/Spotify-for-Developers/500-internal-server-error/m-p/5400938/highlight/true#M4961</a></p></li>
 </ul>
@@ -267,14 +265,35 @@ have any questions!”</p></li>
 <h2>ToDo List (prioritized)<a class="headerlink" href="#todo-list-prioritized" title="Link to this heading"></a></h2>
 <ul class="simple">
 <li><p>keep Docstrings up to date</p></li>
+<li><p>☐ secure and automate Repo</p>
+<ul>
+<li><p>☐ setup
+<a class="reference external" href="https://docs.gitguardian.com/ggshield-docs/configuration">GGshield</a></p></li>
+<li><p>☐ setup Git Hooks</p></li>
+</ul>
+</li>
 <li><p>☐ do ToDo’s in Code</p></li>
-<li><p>☐ replace Flask in <code class="docutils literal notranslate"><span class="pre">spotify_web_api.py</span></code></p></li>
 <li><p>☐ clean up imports</p></li>
 <li><p>☐ clean up code</p></li>
 </ul>
 <section id="backend-related">
 <h3>Backend related<a class="headerlink" href="#backend-related" title="Link to this heading"></a></h3>
 <ul class="simple">
+<li><p>☐ migrate SQLite to <a class="reference external" href="https://duckdb.org/docs/stable/">DuckDB</a></p></li>
+<li><p>☐ implement Playlist Backup functionality like BTRFS snapshots</p>
+<ul>
+<li><p>State=Hash(ID || all tracks in order)</p></li>
+<li><p>could replace/enhance <code class="docutils literal notranslate"><span class="pre">save_playlist_state()</span></code></p></li>
+</ul>
+</li>
+<li><p>☐ in organize_playlist:</p>
+<ul>
+<li><p>☐ if adding track raises error, add any but that</p></li>
+<li><p>☒ add functionality to remove playlist A from playlist B</p></li>
+</ul>
+</li>
+<li><p>☐ in main.py: switch dummies (not playing) to details from
+get_recently_played_tracks()</p></li>
 <li><p>☐ improve <a class="reference external" href="https://docs.python.org/3.13/library/code.html">CLI
 interaction</a> for
 <code class="docutils literal notranslate"><span class="pre">main.py</span></code></p>
@@ -299,8 +318,8 @@ started nor playing anything (Classes-&gt;Player-&gt;get_instance())</p></li>
 <li><p>☐ open extra Profile Window for Album, Artist, Playlist, User</p></li>
 <li><p>☐ too long texts should move automatically</p></li>
 <li><p>☐ QT GUI/better Frontend</p></li>
-<li><p>☐ if searched track is already in queue, show/highlighted where
-(App Window)</p></li>
+<li><p>☐ if searched track is already in queue, show/highlighted where (App
+Window)</p></li>
 </ul>
 </li>
 </ul>
@@ -320,8 +339,8 @@ words separated by underscores as necessary to improve readability.
 Variable names follow the same convention as function
 names.</a>”</p>
 <ul>
-<li><p>non-public: “<a class="reference external" href="https://peps.python.org/pep-0008/#method-names-and-instance-variables">Use one leading underscore only for non-public
-methods and instance
+<li><p>non-public: “<a class="reference external" href="https://peps.python.org/pep-0008/#method-names-and-instance-variables">Use one leading underscore only for non-public methods
+and instance
 variables.</a>”</p></li>
 </ul>
 </li>

@@ -35,7 +35,7 @@ or update only half of the attributes
   * Catch Exceptions early on
 * superclasses can be profitable, but hurt the code readability 
 * added separate CHANGELOG.md file to better track changes and shorten commit messages
-* do not reset Database before Analyzing anything (No Data in DB -> no Data to analyse)
+* do not reset Database before Analyzing anything (No Data in DB -> no Data to analyze)
 * you won't get an error (or smth. similar) if you cross the API request limit (using spotipy; for each request the delay grows exponentially)
 * spotipy is a shitty library no documentation -> if it is bad do it yourself but better (=> `spotify_web_api.py`)
 * where there is a problem, there is another public repo/service fixing/bypassing it
@@ -44,6 +44,7 @@ or update only half of the attributes
 * testcases should include **all** cases
 * RTD submodules not rendering because other project relevant modules (e.g. numpy) wouldn't be installed (requirements.txt missing in readthedocs.yaml)
 * among other attributes '.env' is also part of globals() (leaking API keys is bad)
+* interacting with a webserver without an internet connection won't work
 
 
 ## Code/Comment Highlighting (in Pycharm)
@@ -115,13 +116,23 @@ or update only half of the attributes
 ## ToDo List (prioritized)
 
 * keep Docstrings up to date
+* [ ] secure and automate Repo
+  * [ ] setup [GGshield](https://docs.gitguardian.com/ggshield-docs/configuration)
+  * [ ] setup Git Hooks
 * [ ] do ToDo's in Code
-* [ ] replace Flask in `spotify_web_api.py`
 * [ ] clean up imports
 * [ ] clean up code
 
 ### Backend related
 
+* [ ] migrate SQLite to [DuckDB](https://duckdb.org/docs/stable/)
+* [ ] implement Playlist Backup functionality like BTRFS snapshots
+  * State=Hash(ID || all tracks in order)
+  * could replace/enhance `save_playlist_state()`
+* [ ] in organize_playlist: 
+  * [ ] if adding track raises error, add any but that
+  * [x] add functionality to remove playlist A from playlist B
+* [ ] in main.py: switch dummies (not playing) to details from get_recently_played_tracks()
 * [ ] improve [CLI interaction](https://docs.python.org/3.13/library/code.html) for `main.py`
   * headless App (e.g. for servers 24/7 app access)
 * [ ] use Spotify's Audio Features & Analytics

@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>code_backend.main &mdash; MusicPlayer 1.16.1 documentation</title>
+  <title>code_backend.main &mdash; MusicPlayer 1.17.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=46d28e57"></script>
+      <script src="../../_static/documentation_options.js?v=937f4017"></script>
       <script src="../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -77,7 +77,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpotifyApiException</span><span class="p">,</span> <span class="n">HttpException</span><span class="p">,</span> <span class="n">InputException</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.music_classes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Album</span><span class="p">,</span> <span class="n">Artist</span><span class="p">,</span> <span class="n">Device</span><span class="p">,</span> <span class="n">Playlist</span><span class="p">,</span> <span class="n">Track</span><span class="p">,</span> <span class="n">User</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">code_backend.secondary_methods</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">uri_to_id</span><span class="p">,</span> <span class="n">load_json</span><span class="p">,</span> <span class="n">url_to_uri</span><span class="p">,</span> <span class="n">key_from_dict</span><span class="p">,</span> <span class="n">check_limits</span>
+    <span class="n">uri_to_id</span><span class="p">,</span> <span class="n">load_json</span><span class="p">,</span> <span class="n">url_to_uri</span><span class="p">,</span> <span class="n">key_from_dict</span><span class="p">,</span> <span class="n">check_limits</span><span class="p">,</span>
+    <span class="n">get_new_track_popularity</span><span class="p">,</span> <span class="n">value_from_dict</span>
 <span class="p">)</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">code</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">readline</span>
@@ -123,10 +124,14 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">shuffle_state</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">player</span><span class="p">[</span><span class="s1">&#39;shuffle_state&#39;</span><span class="p">])</span>
 
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">player</span> <span class="o">=</span> <span class="n">load_json</span><span class="p">(</span><span class="s2">&quot;Databases/JSON_Files/spotify_player_dummy.json&quot;</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">current_album</span> <span class="o">=</span> <span class="n">Album</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">player</span><span class="p">[</span><span class="s2">&quot;current_album_id&quot;</span><span class="p">])</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">current_artist</span> <span class="o">=</span> <span class="n">Artist</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">player</span><span class="p">[</span><span class="s2">&quot;current_artist_id&quot;</span><span class="p">])</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">current_collection</span> <span class="o">=</span> <span class="n">Playlist</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">player</span><span class="p">[</span><span class="s2">&quot;current_collection_id&quot;</span><span class="p">])</span>
+            <span class="c1"># self.player = load_json(&quot;Databases/JSON_Files/spotify_player_dummy.json&quot;)</span>
+            <span class="c1"># Fixme:</span>
+            <span class="n">last_played_track</span> <span class="o">=</span> <span class="n">spotify</span><span class="o">.</span><span class="n">get_recently_played_tracks</span><span class="p">(</span><span class="n">limit</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">track</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="n">value_from_dict</span><span class="p">(</span><span class="n">last_played_track</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+
+            <span class="bp">self</span><span class="o">.</span><span class="n">current_album</span> <span class="o">=</span> <span class="n">Album</span><span class="p">(</span><span class="n">track</span><span class="p">[</span><span class="s2">&quot;album&quot;</span><span class="p">][</span><span class="s2">&quot;id&quot;</span><span class="p">])</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">current_artist</span> <span class="o">=</span> <span class="n">Artist</span><span class="p">(</span><span class="n">track</span><span class="p">[</span><span class="s2">&quot;artists&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">&quot;id&quot;</span><span class="p">])</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">current_collection</span> <span class="o">=</span> <span class="n">Playlist</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">current_device</span> <span class="o">=</span> <span class="n">Device</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">player</span><span class="p">[</span><span class="s2">&quot;current_device_id&quot;</span><span class="p">])</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">dummy_player</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">current_device</span><span class="o">.</span><span class="n">device_id</span> <span class="o">==</span> <span class="s2">&quot;0000000000000000000000000000000000000000&quot;</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">current_track</span> <span class="o">=</span> <span class="n">Track</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">player</span><span class="p">[</span><span class="s2">&quot;current_track_id&quot;</span><span class="p">])</span>
@@ -301,6 +306,16 @@
 
         <span class="k">if</span> <span class="nb">any</span><span class="p">([</span><span class="n">album_is_blacklisted</span><span class="p">,</span> <span class="n">collection_is_blacklisted</span><span class="p">,</span> <span class="n">artist_is_blacklisted</span><span class="p">,</span> <span class="n">track_is_blacklisted</span><span class="p">]):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">next_track</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="Player.update_popularity">
+<a class="viewcode-back" href="../../code_backend.html#code_backend.main.Player.update_popularity">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_popularity</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">current_track</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_track</span>
+        <span class="n">current_progress</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">progress</span>
+        <span class="n">total_progress</span> <span class="o">=</span> <span class="n">current_track</span><span class="o">.</span><span class="n">track_duration</span>
+
+        <span class="n">new_popularity</span> <span class="o">=</span> <span class="n">current_track</span><span class="o">.</span><span class="n">popularity</span> <span class="o">+</span> <span class="n">get_new_track_popularity</span><span class="p">(</span><span class="n">current_progress</span><span class="p">,</span> <span class="n">total_progress</span><span class="p">)</span></div>
 </div>
 
 
@@ -545,7 +560,7 @@
     <span class="n">met_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="n">TBOLD</span><span class="si">}{</span><span class="n">CSPOGREEN</span><span class="si">}</span><span class="s2">NAME:</span><span class="si">{</span><span class="n">TEND</span><span class="si">}</span><span class="se">\n\t</span><span class="si">{</span><span class="n">func_name</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">&quot;</span>
     <span class="n">met_module</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">TBOLD</span><span class="si">}{</span><span class="n">CSPOGREEN</span><span class="si">}</span><span class="s2">MODULE:</span><span class="si">{</span><span class="n">TEND</span><span class="si">}</span><span class="se">\n\t</span><span class="si">{</span><span class="n">mod_name</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">&quot;</span>
     <span class="n">met_class</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">TBOLD</span><span class="si">}{</span><span class="n">CSPOGREEN</span><span class="si">}</span><span class="s2">CLASS:</span><span class="si">{</span><span class="n">TEND</span><span class="si">}</span><span class="se">\n\t</span><span class="si">{</span><span class="n">func_name</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">class_name</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
-    <span class="n">met_description</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">TBOLD</span><span class="si">}{</span><span class="n">CSPOGREEN</span><span class="si">}</span><span class="s2">DESCRIPTION:</span><span class="se">\n\t</span><span class="si">{</span><span class="n">TEND</span><span class="si">}{</span><span class="n">description</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="n">met_description</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">TBOLD</span><span class="si">}{</span><span class="n">CSPOGREEN</span><span class="si">}</span><span class="s2">DESCRIPTION:</span><span class="se">\n\t</span><span class="si">{</span><span class="n">TEND</span><span class="si">}{</span><span class="n">description</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
     <span class="n">met_parameter</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">TBOLD</span><span class="si">}{</span><span class="n">CSPOGREEN</span><span class="si">}</span><span class="s2">PARAMETER:</span><span class="si">{</span><span class="n">TEND</span><span class="si">}</span><span class="se">\n\t</span><span class="si">{</span><span class="n">parameters</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">parameters</span> <span class="o">!=</span> <span class="s2">&quot;&quot;</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
     <span class="n">met_return</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">TBOLD</span><span class="si">}{</span><span class="n">CSPOGREEN</span><span class="si">}</span><span class="s2">RETURN VALUE:</span><span class="si">{</span><span class="n">TEND</span><span class="si">}</span><span class="se">\n\t</span><span class="si">{</span><span class="n">returns</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">returns</span> <span class="o">!=</span> <span class="s2">&quot;&quot;</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
     <span class="n">met_errors</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">TBOLD</span><span class="si">}{</span><span class="n">CSPOGREEN</span><span class="si">}</span><span class="s2">ERRORS:</span><span class="si">{</span><span class="n">TEND</span><span class="si">}</span><span class="se">\n\t</span><span class="si">{</span><span class="n">errors</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">errors</span> <span class="o">!=</span> <span class="s2">&quot;&quot;</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
@@ -563,16 +578,15 @@
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
-    <span class="c1"># myApp = SpotifyApp()</span>
-    <span class="c1">#</span>
-    <span class="c1"># vars = globals()</span>
-    <span class="c1"># vars.update(locals())</span>
-    <span class="c1">#</span>
-    <span class="c1"># readline.set_completer(rlcompleter.Completer(vars).complete)</span>
-    <span class="c1"># readline.parse_and_bind(&quot;tab: complete&quot;)</span>
-    <span class="c1">#</span>
-    <span class="c1"># code.InteractiveConsole(locals=vars).interact(banner=BANNER)</span>
-    <span class="n">man</span><span class="p">()</span>
+    <span class="n">myApp</span> <span class="o">=</span> <span class="n">SpotifyApp</span><span class="p">()</span>
+
+    <span class="nb">vars</span> <span class="o">=</span> <span class="nb">globals</span><span class="p">()</span>
+    <span class="nb">vars</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">locals</span><span class="p">())</span>
+
+    <span class="n">readline</span><span class="o">.</span><span class="n">set_completer</span><span class="p">(</span><span class="n">rlcompleter</span><span class="o">.</span><span class="n">Completer</span><span class="p">(</span><span class="nb">vars</span><span class="p">)</span><span class="o">.</span><span class="n">complete</span><span class="p">)</span>
+    <span class="n">readline</span><span class="o">.</span><span class="n">parse_and_bind</span><span class="p">(</span><span class="s2">&quot;tab: complete&quot;</span><span class="p">)</span>
+
+    <span class="n">code</span><span class="o">.</span><span class="n">InteractiveConsole</span><span class="p">(</span><span class="nb">locals</span><span class="o">=</span><span class="nb">vars</span><span class="p">)</span><span class="o">.</span><span class="n">interact</span><span class="p">(</span><span class="n">banner</span><span class="o">=</span><span class="n">BANNER</span><span class="p">)</span>
 </pre></div>
 
            </div>

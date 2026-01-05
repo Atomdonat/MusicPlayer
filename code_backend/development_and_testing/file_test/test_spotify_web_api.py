@@ -1230,7 +1230,7 @@ def test_get_track():
 def test_get_several_tracks():
     # Positive Test Case
     positive_params = {
-        "track_ids": POS_TRACK_IDS,  # list[str]
+        "track_uris": POS_TRACK_IDS,  # list[str]
     }
 
     with open(absolute_path("code_backend/testing/file_test/spotify_web_api_outputs/get_several_tracks.json"), "w") as file:
@@ -1239,7 +1239,7 @@ def test_get_several_tracks():
     # Negative Test Cases
     try:
         negative_params = {
-            "track_ids": NEG_TRACK_IDS[NEG_TEST_CASE],
+            "track_uris": NEG_TRACK_IDS[NEG_TEST_CASE],
         }
     except IndexError:
         return
@@ -1284,7 +1284,7 @@ def test_get_users_saved_tracks():
 def test_check_users_saved_tracks():
     # Positive Test Case
     positive_params = {
-        "track_ids": POS_TRACK_IDS,  # list[str]
+        "track_uris": POS_TRACK_IDS,  # list[str]
     }
 
     with open(absolute_path("code_backend/testing/file_test/spotify_web_api_outputs/check_users_saved_tracks.json"), "w") as file:
@@ -1293,7 +1293,7 @@ def test_check_users_saved_tracks():
     # Negative Test Cases
     try:
         negative_params = {
-            "track_ids": NEG_TRACK_IDS[NEG_TEST_CASE],
+            "track_uris": NEG_TRACK_IDS[NEG_TEST_CASE],
         }
     except IndexError:
         return
@@ -1338,7 +1338,7 @@ def test_get_tracks_audio_features():
 def test_get_several_tracks_audio_features():
     # Positive Test Case
     positive_params = {
-        "track_ids": POS_TRACK_IDS,  # list[str]
+        "track_uris": POS_TRACK_IDS,  # list[str]
     }
 
     with open(absolute_path("code_backend/testing/file_test/spotify_web_api_outputs/get_several_tracks_audio_features.json"), "w") as file:
@@ -1347,7 +1347,7 @@ def test_get_several_tracks_audio_features():
     # Negative Test Cases
     try:
         negative_params = {
-            "track_ids": NEG_TRACK_IDS[NEG_TEST_CASE],
+            "track_uris": NEG_TRACK_IDS[NEG_TEST_CASE],
         }
     except IndexError:
         return

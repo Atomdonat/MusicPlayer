@@ -68,7 +68,7 @@ class HttpException(SpotifyApiException):
 
     def __str__(self):
         return (
-            "\n<===== Begin Error Description =====>\n\n"
+            "\n<===== Begin HttpException Description =====>\n\n"
             f"Request returned Code: {self.error_code} - {self.error_name}\n"
             f"{self.error_description}\n"
             "Responsible Query:\n"
@@ -79,7 +79,7 @@ class HttpException(SpotifyApiException):
             f"{self.request_query.body if self.request_query.body else '\'---\''}\n"
             f"------------END------------{TEXTCOLOR}\n"
             f"More infos: {self.response_text}\n"
-            f"\n{CORANGE}<===== End Error Description =====>{TEXTCOLOR}\n"
+            f"\n{CORANGE}<===== End HttpException Description =====>{TEXTCOLOR}\n"
         )
 
 
@@ -95,7 +95,7 @@ class RequestException(Exception):
 
     def __str__(self):
         return (
-            "\n<===== Begin Error Description =====>\n\n"
+            "\n<===== Begin RequestException Description =====>\n\n"
             f"{CCYAN}Request returned:{CORANGE} {self.error.args}\n"
             f"{CCYAN}Responsible Query:\n"
             f"{CORANGE}-----------START-----------\n"
@@ -105,7 +105,7 @@ class RequestException(Exception):
             f"{self.request_query.body if self.request_query.body else '---'}\n"
             f"------------END------------{TEXTCOLOR}\n\n"
             f"{CCYAN}Traceback: {CRED}\n{traceback.format_exc()}{TEXTCOLOR}"
-            f"\n{CORANGE}<===== End Error Description =====>{TEXTCOLOR}\n"
+            f"\n{CORANGE}<===== End RequestException Description =====>{TEXTCOLOR}\n"
         )
 
 
@@ -124,13 +124,13 @@ class CustomException(Exception):
     def __str__(self) -> str:
         return (
             f"{str(self.error_message)}\n"
-            f"\n{CORANGE}<===== Begin Error Description =====>{CRED}\n\n"
+            f"\n{CORANGE}<===== Begin CustomException Description =====>{CRED}\n\n"
             f"{f"More infos: {self.more_infos}" if self.more_infos else ""}\n"
             f"{ 
                 f"Error type: {self.error_message.__class__.__name__}"+ 
                 f"\nArguments: {self.error_message.args}" if isinstance(self.error_message, Exception) else ""
             }"
-            f"\n\n{CORANGE}<===== End Error Description =====>{TEXTCOLOR}\n"
+            f"\n\n{CORANGE}<===== End CustomException Description =====>{TEXTCOLOR}\n"
         )
 
 
@@ -158,12 +158,12 @@ class InputException(Exception):
     def __str__(self):
         return (
             f"Invalid Input detected{TEXTCOLOR}\n"
-            f"\n{CORANGE}<===== Begin Error Description =====>{TEXTCOLOR}\n\n"
+            f"\n{CORANGE}<===== Begin InputException Description =====>{TEXTCOLOR}\n\n"
             f"{CORANGE}Received Value:{TEXTCOLOR} {self.item_value}\n"
             f"{CORANGE}Valid Values:{TEXTCOLOR} {self.valid_values}\n\n"
             f"{CORANGE}Received Type:{TEXTCOLOR} {self.item_type}\n"
             f"{CORANGE}Valid Types:{TEXTCOLOR} {self.valid_types}\n"
-            f"\n{CORANGE}<===== End Error Description =====>{TEXTCOLOR}\n"
+            f"\n{CORANGE}<===== End InputException Description =====>{TEXTCOLOR}\n"
         )
 
 
@@ -183,10 +183,10 @@ class SpotifyIdException(Exception):
     def __str__(self) -> str:
         return (
             f"Invalid Spotify ID detected{TEXTCOLOR}\n"
-            f"\n{CORANGE}<===== Begin Error Description =====>{TEXTCOLOR}\n\n"
+            f"\n{CORANGE}<===== Begin SpotifyIdException Description =====>{TEXTCOLOR}\n\n"
             f"{CORANGE}Invalid ID:{TEXTCOLOR} '{self.invalid_id}'\n"
             f"{CORANGE}ID type:{TEXTCOLOR} {self.id_type}\n"
-            f"\n{CORANGE}<====== End Error Description ======>{TEXTCOLOR}\n"
+            f"\n{CORANGE}<====== End SpotifyIdException Description ======>{TEXTCOLOR}\n"
         )
 
 
@@ -206,10 +206,10 @@ class SpotifyUriException(Exception):
     def __str__(self) -> str:
         return (
             f"Invalid Spotify URI detected{TEXTCOLOR}\n"
-            f"\n{CORANGE}<===== Begin Error Description =====>{TEXTCOLOR}\n\n"
+            f"\n{CORANGE}<===== Begin SpotifyUriException Description =====>{TEXTCOLOR}\n\n"
             f"{CORANGE}Invalid URI:{TEXTCOLOR} '{self.invalid_uri}'\n"
             f"{CORANGE}URI type:{TEXTCOLOR} {self.uri_type}\n"
-            f"\n{CORANGE}<====== End Error Description ======>{TEXTCOLOR}\n"
+            f"\n{CORANGE}<====== End SpotifyUriException Description ======>{TEXTCOLOR}\n"
         )
 
 
@@ -230,10 +230,10 @@ class LimitException(Exception):
     def __str__(self) -> str:
         return (
             f"Invalid Limit detected{TEXTCOLOR}\n"
-            f"\n{CORANGE}<===== Begin Error Description =====>{TEXTCOLOR}\n\n"
+            f"\n{CORANGE}<===== Begin LimitException Description =====>{TEXTCOLOR}\n\n"
             f"{CORANGE}Invalid limit:{TEXTCOLOR} '{self.invalid_limit}'\n"
             f"{CORANGE}valid range:{TEXTCOLOR} {self.valid_range}\n"
-            f"\n{CORANGE}<====== End Error Description ======>{TEXTCOLOR}\n"
+            f"\n{CORANGE}<====== End LimitException Description ======>{TEXTCOLOR}\n"
         )
 
 class EnvFileException(Exception):
@@ -256,7 +256,7 @@ class EnvFileException(Exception):
     def __str__(self):
         return (
             f"Invalid ENV value detected{TEXTCOLOR}\n"
-            f"\n{CORANGE}<===== Begin Error Description =====>{TEXTCOLOR}\n\n"
+            f"\n{CORANGE}<===== Begin EnvFileException Description =====>{TEXTCOLOR}\n\n"
             
             f"{CORANGE}Responsible ENV file:{TEXTCOLOR} {self.file_path}\n"
             f"{CORANGE}Responsible Key:{TEXTCOLOR} {self.key_name}\n\n"
@@ -267,7 +267,7 @@ class EnvFileException(Exception):
             f"{CORANGE}Received Type:{TEXTCOLOR} {self.passed_type}\n"
             f"{CORANGE}Expected Type:{TEXTCOLOR} {self.expected_type}\n"
             
-            f"\n{CORANGE}<===== End Error Description =====>{TEXTCOLOR}\n"
+            f"\n{CORANGE}<===== End EnvFileException Description =====>{TEXTCOLOR}\n"
         )
 
 if __name__ == "__main__":

@@ -1,7 +1,6 @@
 """
 File containing (helper) methods outsourced from other files
 """
-import os
 
 from code_backend.shared_config import *
 from code_backend.exceptions import InputException, CustomException, SpotifyIdException, SpotifyUriException, RequestException, EnvFileException
@@ -28,7 +27,6 @@ def millis_to_minutes(millis: int, to_hours: bool = False) -> str:
         return str(timedelta(seconds=millis // 1000)) + "." + str(millis % 1000)  # .strip(":")[2:]
 
 
-
 def url_to_uri(spotify_url: str, to_id: bool = False) -> str:
     """
     Convert spotify url to uri or id
@@ -53,13 +51,13 @@ def url_to_uri(spotify_url: str, to_id: bool = False) -> str:
     except Exception as error:
         raise CustomException(error_message=error, more_infos=f"Exception occurred while converting spotify url to uri: '{spotify_url}'")
 
-
     class_type = class_type[:-1] if class_type[-1] == "s" else class_type
 
     if to_id:
         return id_
     else:
         return "spotify:" + class_type + ":" + id_
+
 
 def urls_to_uris(spotify_urls: list[str], to_id: bool = False) -> list[str]:
     """
@@ -79,11 +77,10 @@ def urls_to_uris(spotify_urls: list[str], to_id: bool = False) -> list[str]:
         raise InputException(item_value=to_id, valid_values=(True, False), valid_types=bool)
 
     try:
-        if to_id:
-            items = [current_url.split("/")[-1].split("?")[0] for current_url in spotify_urls]
+        items = [url_to_uri(item_url, to_id=to_id) for item_url in spotify_urls]
 
-        else:
-            items = [f"spotify:{current_url.split("/")[-2][:-1] if current_url.split("/")[-2][-1] == "s" else current_url.split("/")[-2]}:{current_url.split("/")[-1].split("?")[0]}" for current_url in spotify_urls]
+    except CustomException as error:
+        raise error
 
     except Exception as error:
         raise CustomException(error_message=error, more_infos=f"Exception occurred while converting spotify urls to uris/ids: '{spotify_urls}'")
@@ -111,7 +108,7 @@ def id_to_uri(class_type: Literal['album', 'artist', 'track', 'playlist', 'user'
     return "spotify:" + class_type + ":" + spotify_id
 
 
-def uri_to_id(spotify_uri: str, get_type: bool = False) -> tuple[str,str] | str:
+def uri_to_id(spotify_uri: str, get_type: bool = False) -> tuple[str, str] | str:
     """
     Extract the Spotify ID (and Type) from the Spotify URI in the form of "spotify:${type}:${id}"
 
@@ -127,9 +124,9 @@ def uri_to_id(spotify_uri: str, get_type: bool = False) -> tuple[str,str] | str:
     if not isinstance(get_type, bool):
         raise InputException(item_value=get_type, valid_values=(True, False), valid_types=bool)
 
-    uri_parts = spotify_uri.split(":")
+    uri_parts = spotify_uri.split(":", 2)
 
-    return [uri_parts[2],uri_parts[1]] if get_type else uri_parts[2]
+    return [uri_parts[2], uri_parts[1]] if get_type else uri_parts[2]
 
 
 def json_to_file(json_filepath: str, json_data: dict, overwrite: bool = False):
@@ -149,7 +146,6 @@ def json_to_file(json_filepath: str, json_data: dict, overwrite: bool = False):
 
     if not isinstance(overwrite, bool):
         raise InputException(item_value=overwrite, valid_values=(True, False), valid_types=bool)
-
 
     if not overwrite:
         if not os.path.exists(json_filepath):
@@ -184,7 +180,7 @@ def average_file_size(directory_path: str) -> float:
                 counted_files += 1
 
         return current_size / counted_files
-    
+
     except Exception as error:
         raise CustomException(error_message=error, more_infos=f"Exception occurred while calculating average file size of '{directory_path}'")
 
@@ -206,14 +202,14 @@ def format_bytes(input_bytes: int):
     for unit in units:
         new_factor = factor * 1024
         if input_bytes <= new_factor:
-            return f'{input_bytes/factor:.2f} {unit}'
+            return f'{input_bytes / factor:.2f} {unit}'
         factor = new_factor
 
 
 def value_from_dict(dictio: dict) -> Any:
     """
 
-    :param dictio:
+    :param dictio: what dictionary to use
     :return: Value from dict
     :raises InputException: if input is invalid
     """
@@ -226,7 +222,7 @@ def value_from_dict(dictio: dict) -> Any:
 def key_from_dict(dictio: dict) -> str:
     """
 
-    :param dictio:
+    :param dictio: what dictionary to use
     :return:
     :raises InputException: if input is invalid
     """
@@ -234,6 +230,80 @@ def key_from_dict(dictio: dict) -> str:
         raise InputException(item_value=dictio, valid_values="valid dict", valid_types=dict)
 
     return next(iter(dictio.keys()))
+
+
+def as_list(dictio: dict, key: bool = True) -> list[str]:
+    """
+    Convert the dictionary into a list containing either all keys or all values
+
+    :param dictio: what dictionary to use
+    :param key: Whether to return the keys or the values as a list
+    :return: list of values or keys
+    """
+
+    if not isinstance(dictio, dict):
+        raise InputException(item_value=dictio, valid_values="valid dict", valid_types=dict)
+
+    if key: return list(dictio.keys())
+    return list(dictio.values())
+
+
+def as_set(dictio: dict, key: bool = True) -> set[str]:
+    """
+    Convert the dictionary into a set containing either all keys or all values
+
+    :param dictio: what dictionary to use
+    :param key: Whether to return the keys or the values as a list
+    :return: set of values or keys
+    """
+
+    if not isinstance(dictio, dict):
+        raise InputException(item_value=dictio, valid_values="valid dict", valid_types=dict)
+
+    if key: return set(dictio.keys())
+    return set(dictio.values())
+
+
+def key_by_value(dictio: dict, value: str) -> str:
+    """
+    Get the first key that matches the given value
+
+    :param dictio: what dictionary to use
+    :param value:
+    :return:
+    """
+
+    if not isinstance(dictio, dict):
+        raise InputException(item_value=dictio, valid_values="valid dict", valid_types=dict)
+
+
+    return list(dictio.keys())[list(dictio.values()).index(value)]
+
+
+def merge_dicts(dict_a: dict, dict_b: dict) -> dict:
+    """
+    Merge two dictionaries into a single dictionary, combining their key-value pairs.
+
+    This function accepts two dictionaries and returns a new dictionary that contains
+    the combined key-value pairs of both input dictionaries. If there are overlapping
+    keys, the values from the second dictionary will overwrite those from the first.
+
+    :param dict_a: The first dictionary to merge.
+    :param dict_b: The second dictionary to merge. Its values will overwrite those from
+                   `dict_a` in case of key collisions.
+    :return: A new dictionary containing the merged key-value pairs of both `dict_a` and
+             `dict_b`.
+    :rtype: dict
+    :raises InputException: If either `dict_a` or `dict_b` is not of type `dict`.
+    """
+
+    if not isinstance(dict_a, dict):
+        raise InputException(item_value=dict_a, valid_values="valid dict", valid_types=dict)
+
+    if not isinstance(dict_b, dict):
+        raise InputException(item_value=dict_b, valid_values="valid dict", valid_types=dict)
+
+    return dict_a | dict_b
 
 
 def list_from_id_string(id_string: str) -> list[str]:
@@ -314,22 +384,22 @@ def resize_image(image: Image, width=100, height=100) -> bytes:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     if not isinstance(image, Image.Image):
         raise InputException(item_value=image, valid_values="valid image", valid_types=Image.Image)
-    
+
     if not isinstance(width, int) or width <= 0:
         raise InputException(item_value=width, valid_values="positive integers", valid_types=int)
-    
+
     if not isinstance(height, int) or height <= 0:
         raise InputException(item_value=height, valid_values="positive integers", valid_types=int)
 
     try:
         new_size = (width, height)
         resized_image = image.resize(new_size)
-    
+
         return resized_image
-    
+
     except Exception as error:
         raise CustomException(error_message=error, more_infos=f"Exception occurred while resizing image: \n'{image}',\nwidth: '{width}',\nheight: '{height}'")
 
@@ -343,19 +413,18 @@ def bytes_to_image(image_bytes: bytes) -> Image:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     if not isinstance(image_bytes, bytes):
         raise InputException(item_value=image_bytes, valid_values="valid bytes", valid_types=bytes)
-    
+
     try:
         image = Image.open(BytesIO(image_bytes)).convert("RGBA")
         return image
     except (FileNotFoundError, UnidentifiedImageError, ValueError, TypeError) as e:
         raise CustomException(error_message=e, more_infos=f"Exception occurred while converting bytes to image: '{image_bytes}'")
-        
 
 
-def get_tk_image(image: Image, image_size: [int, int]) -> ImageTk:
+def get_tk_image(image: Image, image_size: tuple[int, int]) -> ImageTk:
     """
     Convert Pillow Image to Tk Image
 
@@ -365,20 +434,20 @@ def get_tk_image(image: Image, image_size: [int, int]) -> ImageTk:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     if not isinstance(image, Image.Image):
         raise InputException(item_value=image, valid_values="valid image", valid_types=Image.Image)
-    
+
     if not isinstance(image_size, list) or len(image_size) != 2 or image_size[0] < 0 or image_size[1] < 0:
         raise InputException(item_value=image_size, valid_values="[positive integer, positive integers]", valid_types=list[int])
-    
+
     try:
         resized_image = image.resize((image_size[0], image_size[1]), Image.Resampling.LANCZOS)
         instance_image = ImageTk.PhotoImage(resized_image)
         return instance_image
-    
+
     except Exception as error:
-        raise CustomException(error_message=error, more_infos=f"Exception occurred while converting Image to Tk Image: '{image}',\nwidth: '{image_size[0]}',\nheight: '{image_size[1]}'")    
+        raise CustomException(error_message=error, more_infos=f"Exception occurred while converting Image to Tk Image: '{image}',\nwidth: '{image_size[0]}',\nheight: '{image_size[1]}'")
 
 
 def tk_image_from_file(file_path: str) -> Image:
@@ -390,7 +459,7 @@ def tk_image_from_file(file_path: str) -> Image:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     file_path = absolute_path(file_path, is_file=True)
 
     new_image_width = int(0.05 * GUI_SIZE[0])
@@ -401,12 +470,12 @@ def tk_image_from_file(file_path: str) -> Image:
         image = image.resize((new_image_width, new_image_height), Image.Resampling.LANCZOS)
         image = ImageTk.PhotoImage(image)
         return image
-    
+
     except Exception as error:
         raise CustomException(error_message=error, more_infos=f"Exception occurred while trying to load Tk image from file: '{file_path}'")
 
 
-def image_to_b64(image: Image, image_format: Literal['PNG', 'JPEG'] | str) -> str:
+def image_to_b64(image: Image, image_format: Literal['PNG', 'JPEG'] | str) -> str | None:
     """
     Convert an image to base64
 
@@ -415,13 +484,13 @@ def image_to_b64(image: Image, image_format: Literal['PNG', 'JPEG'] | str) -> st
     :return: base64 encoded image
     :raises InputException: if input is invalid
     """
-    
+
     if not isinstance(image, Image.Image):
         raise InputException(item_value=image, valid_values="valid image", valid_types=Image.Image)
-    
+
     if not isinstance(image_format, str):
         raise InputException(item_value=image_format, valid_values="Image formats from (https://pillow.readthedocs.io/en/stable/handbook/image-file-formats.html)", valid_types=str)
-    
+
     output = BytesIO()
     try:
         image.save(output, format=image_format)
@@ -446,10 +515,10 @@ def spotify_image_bytes(image_url: str) -> str:
     :return: bytes for spotify
     :raises InputException: if input is invalid
     """
-    
+
     if not isinstance(image_url, str):
         raise InputException(item_value=image_url, valid_values="valid url", valid_types=str)
-    
+
     image = image_from_url(image_url)
     return image_to_b64(image=image, image_format='JPEG')
 
@@ -462,9 +531,9 @@ def file_image_bytes(image_path: str) -> str:
     :return: bytes for spotify
     :raises InputException: if input is invalid
     """
-    
+
     image_path = absolute_path(image_path, is_file=True)
-    
+
     image = image_from_file(image_path)
     return image_to_b64(image=image, image_format='JPEG')
 
@@ -479,16 +548,16 @@ def split_list_into_chunks(lst: list, chunk_length: int = 50) -> list:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     if not isinstance(lst, list):
         raise InputException(item_value=lst, valid_values="valid list", valid_types=list)
-    
+
     if not isinstance(chunk_length, int) or chunk_length <= 0:
         raise InputException(item_value=chunk_length, valid_values="positive integers", valid_types=int)
-    
+
     try:
-        return [lst[x:x+chunk_length] for x in range(0, len(lst), chunk_length)]
-    
+        return [lst[x:x + chunk_length] for x in range(0, len(lst), chunk_length)]
+
     except Exception as error:
         raise CustomException(error_message=error, more_infos=f"Exception occurred while splitting list: '{lst}' into chunks of size '{chunk_length}'")
 
@@ -504,16 +573,16 @@ def concat_iterables(iter1: Iterable[T], iter2: Iterable[T]) -> List[T]:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     if not isinstance(iter1, Iterable):
         raise InputException(item_value=iter1, valid_values="valid iterable", valid_types=Iterable)
-    
+
     if not isinstance(iter2, Iterable):
         raise InputException(item_value=iter2, valid_values="valid iterable", valid_types=Iterable)
-    
+
     try:
         return [*iter1, *iter2]
-    
+
     except Exception as error:
         raise CustomException(error_message=error, more_infos=f"Exception occurred while concatenating iterables: '{iter1}' and '{iter2}'")
 
@@ -541,13 +610,13 @@ def check_upper_limit(limit: int, api_max_limit: int = 50) -> int:
     :return: 0: limit okay; 1: API limit subceeded, print error message
     :raises InputException: if input is invalid
     """
-    
+
     if not isinstance(limit, int) or limit < 0:
         raise InputException(item_value=limit, valid_values="positive integers", valid_types=int)
-    
+
     if not isinstance(api_max_limit, int) or MAX_REQUESTS_PER_CALL < api_max_limit < 0:
         raise InputException(item_value=api_max_limit, valid_values="0 < api_max_limit < MAX_REQUESTS_PER_CALL", valid_types=int)
-    
+
     if limit > api_max_limit:
         print(f"{CRED}Limit of {limit} exceeded API limit of {api_max_limit} per request{TEXTCOLOR}")
         return 1
@@ -635,6 +704,8 @@ def check_env_file(env_file_path: str = None) -> None:
     :raises EnvFileException: if Exception related to the Env File occurs
     :raises InputException: if input is invalid
     """
+
+    # check .env file existence
     try:
         open(env_file_path, "r")
         if find_dotenv() == "": raise FileNotFoundError
@@ -652,8 +723,36 @@ def check_env_file(env_file_path: str = None) -> None:
     else:
         env_file_path = absolute_path(env_file_path)
 
-
     load_dotenv(env_file_path)
+
+    if any([
+        os.getenv("CLIENT_ID") == "",
+        os.getenv("CLIENT_SECRET") == "",
+        os.getenv("REDIRECT_URI") == ""
+    ]):
+        raise EnvFileException(
+            file_path=env_file_path,
+            key_name="'API/App Credentials' section",
+            expected_value="API credentials from Spotify App Dashboard (https://developer.spotify.com/dashboard/)",
+        )
+
+    if all([
+        os.getenv("CLIENT_ID") != "",
+        os.getenv("CLIENT_SECRET") != "",
+        os.getenv("REDIRECT_URI") != "",
+        (os.getenv("REGULAR_TOKEN") == "" and
+         os.getenv("REFRESH_TOKEN") == "" and
+         os.getenv("AUTHORIZED_SCOPES") == "") or
+        os.getenv("EXTENDED_TOKEN") == ""
+    ]):
+        # No raise (otherwise token request with current implementation impossible)
+        print(EnvFileException(
+            file_path=env_file_path,
+            key_name="'Tokens' section",
+            expected_value="tokens generated by `request_regular_token()` or `request_extended_token()`",
+        ))
+        return
+
     valid_items = {
         "CLIENT_ID": {"type": str, "length": 32},
         "CLIENT_SECRET": {"type": str, "length": 32},
@@ -673,8 +772,8 @@ def check_env_file(env_file_path: str = None) -> None:
                 not isinstance(current_value, current_valid.get("type")),
                 current_key in ["CLIENT_ID", "CLIENT_SECRET"] and len(current_value) != current_valid.get("length"),
                 current_key == "REDIRECT_URI" and len(current_value) < current_valid.get("length"),
-                current_key in ["REGULAR_TOKEN","REFRESH_TOKEN","AUTHORIZED_SCOPES","EXTENDED_TOKEN"]
-                    and len(frozenset(json.loads(current_value).keys())-current_valid.get("content"))
+                current_key in ["REGULAR_TOKEN", "REFRESH_TOKEN", "AUTHORIZED_SCOPES", "EXTENDED_TOKEN"]
+                and len(frozenset(as_list(json.loads(current_value), key=True)) - current_valid.get("content"))
             ]): raise Exception
 
 
@@ -701,10 +800,10 @@ def update_env_key(env_key: str, new_value) -> tuple[str, str]:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     if not isinstance(env_key, str):
         raise InputException(item_value=env_key, valid_values="any string", valid_types=str)
-    
+
     env_file = find_dotenv()
     if not env_file:
         print(f"{CRED}Could not find .env file\n{TEXTCOLOR}")
@@ -716,7 +815,7 @@ def update_env_key(env_key: str, new_value) -> tuple[str, str]:
         os.environ[env_key] = new_value
         set_key(env_file, env_key, os.environ[env_key])
         return old_value, os.environ[env_key]
-    
+
     except Exception as error:
         raise CustomException(error_message=error, more_infos=f"Exception occurred while updating .env key '{env_key}' to '{error}'")
 
@@ -731,10 +830,10 @@ def check_token_expired(extended_token: bool = False, print_remaining_time: bool
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     if not isinstance(extended_token, bool):
         raise InputException(item_value=extended_token, valid_values=(True, False), valid_types=bool)
-    
+
     env_file = find_dotenv()
     if env_file == "":
         raise FileNotFoundError(f"Could not find .env file")
@@ -748,7 +847,7 @@ def check_token_expired(extended_token: bool = False, print_remaining_time: bool
 
         if print_remaining_time:
             t = expiration_date - int(time.time())
-            print(f"Token expires in: {t//60} min {t%60} sec")
+            print(f"Token expires in: {t // 60} min {t % 60} sec")
 
         return 0 if expiration_date - int(time.time()) < 1 else expiration_date - int(time.time())
 
@@ -799,9 +898,11 @@ def exclude_from_dict(target_dict: dict, exclude_keys: list) -> dict:
     return target_dict
 
 
-def dict_factory(cursor, row) -> dict:
+def dict_factory(cursor: sqlite3.Cursor, row: Any) -> dict:
     """
-    by Alex Martelli on Stackoverflow (https://stackoverflow.com/a/3300514)
+    Convert SQL query result into a dict.
+
+    By Alex Martelli on Stackoverflow (https://stackoverflow.com/a/3300514)
 
     :param cursor: Database cursor
     :param row: Database table row
@@ -810,11 +911,8 @@ def dict_factory(cursor, row) -> dict:
     :raises CustomException: If Exception occurs
     """
 
-    # Todo: Input check
-    #   if not isinstance(cursor, ??):
-    #       raise InputException(item_value=cursor, valid_values="valid cursor", valid_types=??)
-    #   if not isinstance(row, ??):
-    #       raise InputException(item_value=row, valid_values=??, valid_types=??)
+    if not isinstance(cursor, sqlite3.Cursor):
+        raise InputException(item_value=cursor, valid_values="valid cursor", valid_types=sqlite3.Cursor)
 
     d = {}
 
@@ -855,7 +953,7 @@ def load_sql_query(file_path: str) -> str:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     file_path = absolute_path(file_path, is_file=True)
 
     try:
@@ -890,7 +988,7 @@ def absolute_path(path: str, is_file: bool = False) -> AnyStr:
 
     if is_file and not os.path.isfile(path):
         raise InputException(item_value=path, valid_values="path to existing file", valid_types=str)
-    
+
     return path
 
 
@@ -903,7 +1001,7 @@ def load_json(path: str) -> dict:
     :raises InputException: if input is invalid
     :raises CustomException: If Exception occurs
     """
-    
+
     path = absolute_path(path, is_file=True)
 
     try:
@@ -1030,7 +1128,7 @@ def check_base62(check_str: str) -> bool:
     return set(check_str).issubset(base62_alph)
 
 
-def check_spotify_id(spotify_id: str, is_device: bool = False, is_user: bool = False) -> bool:
+def check_spotify_id(spotify_id: str, is_device: bool = False, is_user: bool = False, is_local: bool = False) -> bool:
     """
     Check if a spotify ID is valid
 
@@ -1039,19 +1137,26 @@ def check_spotify_id(spotify_id: str, is_device: bool = False, is_user: bool = F
     :param spotify_id: spotify ID to be checked
     :param is_device: if the spotify ID is from a device
     :param is_user: if the spotify ID is from a user
+    :param is_local: if the spotify ID is local
     :return: True: id format is valid; False: otherwise
     :raises InputException: if input is invalid
     """
 
     if not isinstance(spotify_id, str):
-        raise InputException(item_value=spotify_id, valid_values="string", valid_types=str)
+        print(InputException(item_value=spotify_id, valid_values="string", valid_types=str))
+        return False
 
     if not isinstance(is_device, bool):
-        raise InputException(item_value=is_device, valid_values=(True, False), valid_types=bool)
+        print(InputException(item_value=is_device, valid_values=(True, False), valid_types=bool))
+        return False
 
     if not isinstance(is_user, bool):
-        raise InputException(item_value=is_user, valid_values=(True, False), valid_types=bool)
+        print(InputException(item_value=is_user, valid_values=(True, False), valid_types=bool))
+        return False
 
+    if not isinstance(is_local, bool):
+        print(InputException(item_value=is_local, valid_values=(True, False), valid_types=bool))
+        return False
 
     correct_encode = check_base62(spotify_id)
 
@@ -1059,6 +1164,11 @@ def check_spotify_id(spotify_id: str, is_device: bool = False, is_user: bool = F
         correct_length = (len(spotify_id) == 40)
     elif is_user:
         return True
+    elif is_local:
+        # Local ID format: {artist}:{album_title}:{track_title}:{duration_in_seconds}
+        # only testing for duration, no clue if the other attributes only contains limited charset
+        local_artist, local_album, local_track, local_duration = spotify_id.split(":", 3)
+        return local_duration.isdecimal()
     else:
         correct_length = (len(spotify_id) == 22)
 
@@ -1077,14 +1187,17 @@ def check_spotify_uri(spotify_uri: str) -> bool:
     :raises InputException: if input is invalid
     """
 
-    if not isinstance(spotify_uri, str) or len(spotify_uri.split(":")) != 3:
-        raise InputException(item_value=spotify_uri, valid_values="strings in the from of \'spotify:${type}:${id}\'", valid_types=str)
+    if not isinstance(spotify_uri, str) or len(spotify_uri.split(":")) < 3:
+        print(SpotifyUriException(invalid_uri=spotify_uri))
+        return False
 
-    spotify_, spotify_type, spotify_id = spotify_uri.split(":")
-    correct_format = (spotify_ == "spotify") and (spotify_type in ("album", "artist", "playlist", "track", "user"))
+    spotify_, spotify_type, spotify_id = spotify_uri.split(":",2)
+    correct_format = (spotify_ == "spotify") and (spotify_type in ("album", "artist", "local", "playlist", "track", "user"))
 
     if spotify_type == "user":
         correct_id = check_spotify_id(spotify_id, is_user=True)
+    elif spotify_type == "local":
+        correct_id = check_spotify_id(spotify_id=spotify_id, is_local=True)
     else:
         correct_id = check_spotify_id(spotify_id)
 
@@ -1181,11 +1294,83 @@ def get_invalid_spotify_uris(spotify_uris: list) -> list:
     return [i for i in spotify_uris if not check_spotify_uri(i)]
 
 
+def get_new_track_popularity(current_progress: int, total_progress: int) -> float:
+    """
+    Calculate the new popularity based on the current progress and total progress of the track.
+
+    :param current_progress: current track progress in ms
+    :param total_progress:
+    :return:
+    """
+    progress = current_progress / total_progress
+
+    if current_progress <= 20000: return -2
+    if progress <= 0.5: return -1
+    if progress <= 0.75: return -0.5
+    if 0.75 < progress < 1: return 0
+    return 1
+
+
+def sanitize(string: str) -> str:
+    """
+    Remove illegal characters from string. Allowed characters are: a-z, A-Z, 0-9, '(', ')', '-', '_', ' ', ':'
+
+    :param string: string
+    :return: sanitized string
+    """
+    return re.sub(r'[^a-zA-Z0-9 ()\-:_]', '', string)
+
+
+def domain_from_url(url:str) -> str:
+    """
+    Extract scheme and netloc from url
+
+    :param url: complete URL
+    :return: scheme and netloc
+    :raises InputException: if input is invalid
+    """
+
+    if not isinstance(url, str):
+        raise InputException(item_value=url, valid_values="valid url", valid_types=str)
+
+
+    parsed_url = urlparse(url)
+    return f"{parsed_url.scheme}://{parsed_url.netloc}/"
+
+
+def list_contains_local(track_uris: list) -> list[str]:
+    """
+    Check if a item list contains a local tracks
+
+    :param track_uris: list of track uris
+    :return: List containing local track uris
+    :raises InputException: if input is invalid
+    """
+    if not isinstance(track_uris, list) or len(track_uris) < 1:
+        raise InputException(item_value=track_uris, valid_values="list containing strings", valid_types=list)
+
+    return [uri for uri in track_uris if uri.startswith("spotify:local:")]
+
+
+def internet(host="1.1.1.1", open_port: int = 53, timeout: int = 3) -> bool:
+    """
+    Check if an internet connection is available
+
+    :param host: Internet host IP (e.g. '1.1.1.1' -> Cloudflare DNS)
+    :param open_port: Open port (e.g. '53' -> TCP)
+    :param timeout: Connection timeout packet count
+    """
+
+    try:
+        socket.setdefaulttimeout(timeout)
+        socket.socket(socket.AF_INET, socket.SOCK_STREAM).connect((host, open_port))
+        return True
+    except socket.error as ex:
+        print(ex)
+        return False
 
 
 if __name__ == '__main__':
     """"""
     # print(get_env_keys())
     # check_env_file()
-
-    check_env_file()

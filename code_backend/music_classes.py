@@ -333,7 +333,8 @@ class ItemQueues:
             type_id_map = {
                 'albums': {
                     "artist": "artist_ids",
-                    "track": "track_ids"
+                    "track": "track_uris"
+                    # "track": "track_ids"
                 },
                 "artists": {
                     "album": "album_ids",
@@ -341,7 +342,8 @@ class ItemQueues:
                     "track": "top_track_ids"
                 },
                 "playlists": {
-                    "track": "track_ids",
+                    # "track": "track_ids",
+                    "track": "track_uris",
                     "user": "owner_id"
                 },
                 "tracks": {
@@ -698,6 +700,18 @@ class User:
 # 	popularity=self.popularity,
 # 	blacklisted=self.blacklisted,
 # )
+
+
+def update_popularity(spotify_uri: str, new_popularity: int):
+    item_type, item_id = uri_to_id(spotify_uri=spotify_uri,get_type=True)
+
+    APP_DATABASE.update_item(
+        table_name=f"{item_type}s",
+        item_id=item_id,
+        column_name="popularity",
+        new_value=new_popularity
+    )
+
 
 if __name__ == "__main__":
     """"""

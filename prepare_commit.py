@@ -62,7 +62,7 @@ def update_files():
     diffs = repo.index.diff(None)
     for current_file in diffs:
         current_file_path = current_file.a_path
-        if any(ignore_dir in current_file_path for ignore_dir in ["docs/", "zz_deprecated/"]):
+        if any(ignore_dir in current_file_path for ignore_dir in ["docs/", "zz_deprecated/", "code_backend/development_and_testing/"]):
             continue
 
         if "code_backend/" in current_file_path:
@@ -130,12 +130,12 @@ def recompile_documentation():
 
 if __name__ == "__main__":
     """"""
-    new_version = new_version(is_patch=True)
-    # new_version = new_version(is_minor=True)
+    # new_version = new_version(is_patch=True)
+    new_version = new_version(is_minor=True)
     # new_version = new_version(is_major=True)
-    # print(f"Updating required files to version {new_version} ...")
+    print(f"Updating required files to version {new_version} ...")
+    update_files()
 
-    # update_files()
-    # print("Updated files\nrecompiling documentation ...")
+    print("Updated files\nrecompiling documentation ...")
     recompile_documentation()
     print("recompiled Documentation")

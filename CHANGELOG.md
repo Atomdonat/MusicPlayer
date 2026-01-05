@@ -1,5 +1,59 @@
 # Changelog
 
+## [1.17.0] - 05.01.2026 - Improve security and Bug fixes
+
+### Changes in Backend Code
+
+#### .env.sample
+- removed credentials
+
+#### exceptions.py
+- including Exception types in Strings (e.g. Begin/End Error Description -> Begin/End CustomException Description)
+
+#### main.py
+- minor changes
+
+#### music_classes.py
+- added method to update popularity
+
+#### organize_playlist.py
+- added a function (`remove_playlist_from_playlist()`) to remove a set of tracks (/playlist) from another playlist
+- fixed `organize_collection()` ignoring regional tracks
+- update structure of `organize_collection()`
+- added backup option to `organize_collection()`
+
+#### secondary_methods.py
+- adding key-checks for `check_env_file()`
+- added local URI/ID check
+- added method to get the dictionaries first key that matches the value
+- simplified `urls_to_uris()` call
+- added method to calculate popularity change
+- added support methods for waitress server
+- added method to wrap dict values/keys to a list
+  - `as_list(dictio, True)` replaces `list(dictio.keys())`
+  - `as_list(dictio, False)` replaces `list(dictio.values())`
+- added method to wrap dict values/keys to a set (analogue to `as_list()`)
+- added details to `dict_factory()`
+
+#### shared_config.py
+- updated imports
+
+#### spotify_web_api.py
+- removed `request_regular_token()` autologin method for improved security
+- migrated Flask App to waitress to run production server
+- fixed `get_recently_played_tracks()` access with neither option before nor after
+- added functionality to ignore local tracks/files
+- added input sanitization for `create_playlist` and `change_playlist_details()`
+- fixed `get_original_tracks()` (tested for playlists)
+- fixed `remove_playlist_items()` ignoring regional tracks
+- fixed `add_items_to_playlist()` to not add existing tracks
+
+
+#### README.md
+- updated ToDo's
+- regular update
+
+
 ## [1.16.1] - 27.03.2025 - Documentation Fix
 
 ### Changes in Backend Code

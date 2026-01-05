@@ -48,3 +48,8 @@
 ### setup.py
 - 
 
+### .env.sample
+- 
+
+### requirements.txt
+- 

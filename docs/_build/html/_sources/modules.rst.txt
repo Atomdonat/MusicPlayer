@@ -6,3 +6,4 @@ MusicPlayer
 
    code_backend
    code_frontend
+   local_execution
